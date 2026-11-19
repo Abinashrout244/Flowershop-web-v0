@@ -146,10 +146,12 @@ const ShopPage = () => {
     <div className="min-h-screen bg-[#faf9f7]">
       <NavHeader />
 
-      {/* Toast */}
+      {/* Opaque mask behind the floating navbar */}
+      <div className="fixed top-0 inset-x-0 h-[104px] bg-[#faf9f7] z-30 pointer-events-none" />
+
       <Toast show={toast.show} name={toast.name} />
 
-      {/* ── Breadcrumb ─────────────────────────────────────────── */}
+      {/* ── Breadcrumb ── */}
       <div className="max-w-7xl mx-auto px-4 py-3">
         <div className="flex items-center gap-2 text-xs text-gray-400">
           <Link to="/" className="hover:text-[#c9a87c] transition-colors">
@@ -168,23 +170,26 @@ const ShopPage = () => {
         </div>
       </div>
 
-      {/* ── Hero Banner ────────────────────────────────────────── */}
+      {/* ── Hero Banner ── */}
       <HeroBanner
         activeCollection={activeCollection}
         sorted={sorted}
         heroIndex={heroIndex}
         setHeroIndex={setHeroIndex}
       />
-      {/* ── Collections Bar ────────────────────────────────────── */}
-      <div className="sticky top-16 z-40 bg-white border-b border-gray-100 shadow-sm">
-        <div className="max-w-7xl mx-auto px-4">
+
+      {/* ── Sticky Filter Bar ── */}
+      {/* Outer: full-width opaque layer so cards never show around the bar */}
+      <div className="sticky top-[130px] md:top-[104px] z-40 bg-[#faf9f7] pb-2 md:pb-4">
+        <div className="bg-transparent">
+          {/* Collections */}
           <div
-            className="flex gap-1 overflow-x-auto scrollbar-hide py-2"
+            className="flex gap-1 w-full overflow-x-auto scrollbar-hide py-2 md:py-3 bg-white px-3 md:px-5 mb-2 md:mb-3"
             style={{ scrollbarWidth: "none" }}
           >
             {COLLECTIONS.map((col) => {
               const Icon = col.icon;
-
+              const isActive = activeCollection === col.id;
               return (
                 <button
                   key={col.id}
@@ -192,33 +197,23 @@ const ShopPage = () => {
                     setActiveCollection(col.id);
                     setActiveOccasion("All Occasions");
                   }}
-                  className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold
-        whitespace-nowrap transition-all duration-200 flex-shrink-0
-        ${
-          activeCollection === col.id
-            ? "bg-[#c9a87c] text-white shadow-md"
-            : "text-gray-600 hover:bg-[#fdf7ee] hover:text-[#c9a87c]"
-        }`}
+                  className={`flex items-center gap-1.5 md:gap-2 px-3 md:px-4 py-1.5 md:py-2 rounded-xl text-[11px] md:text-xs font-semibold
+              whitespace-nowrap transition-all duration-200 flex-shrink-0
+              ${
+                isActive
+                  ? "bg-[#c9a87c] text-white shadow-md"
+                  : "text-gray-600 hover:bg-[#fdf7ee] hover:text-[#c9a87c]"
+              }`}
                 >
                   <Icon
-                    size={17}
+                    size={16}
                     strokeWidth={1.8}
-                    className={
-                      activeCollection === col.id
-                        ? "text-white"
-                        : "text-[#c9a87c]"
-                    }
+                    className={isActive ? "text-white" : "text-[#c9a87c]"}
                   />
-
                   {col.label}
-
                   <span
                     className={`px-1.5 py-0.5 rounded-full text-[9px] font-bold
-          ${
-            activeCollection === col.id
-              ? "bg-white/20 text-white"
-              : "bg-gray-100 text-gray-400"
-          }`}
+                ${isActive ? "bg-white/20 text-white" : "bg-gray-100 text-gray-400"}`}
                   >
                     {col.id === "All"
                       ? products.length
@@ -228,114 +223,119 @@ const ShopPage = () => {
               );
             })}
           </div>
-        </div>
-      </div>
 
-      {/* ── Main Content ───────────────────────────────────────── */}
-      <div className="max-w-7xl mx-auto px-4 py-8">
-        {/* Search bar */}
-        <div className="relative mb-6 max-w-lg">
-          <Search
-            size={15}
-            className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
-          />
-          <input
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search products, flowers, occasions…"
-            className="w-full pl-10 pr-10 py-2.5 rounded-full border border-gray-200 bg-white
-            text-sm focus:outline-none focus:border-[#c9a87c] focus:ring-2 focus:ring-[#c9a87c]/10 transition-all"
-          />
-          {searchQuery && (
-            <button
-              onClick={() => setSearchQuery("")}
-              className="absolute right-3.5 top-1/2 -translate-y-1/2"
-            >
-              <X size={14} className="text-gray-400 hover:text-gray-600" />
-            </button>
-          )}
-        </div>
-
-        {/* Occasion chips */}
-        <div className="flex flex-wrap gap-2 mb-6">
-          {OCCASIONS.map((occ) => (
-            <button
-              key={occ}
-              onClick={() => setActiveOccasion(occ)}
-              className={`px-3.5 py-1.5 rounded-full text-xs font-medium transition-all
-              ${
-                activeOccasion === occ
-                  ? "bg-[#1a1a1a] text-white"
-                  : "bg-white border border-gray-200 text-gray-600 hover:border-gray-400"
-              }`}
-            >
-              {occ}
-            </button>
-          ))}
-        </div>
-
-        {/* Sort row */}
-        <div className="flex items-center justify-between mb-6">
-          {/* Header Left Info */}
-          <p className="text-sm text-gray-500">
-            Showing{" "}
-            <span className="font-semibold text-gray-800">{sorted.length}</span>{" "}
-            products
-            {activeCollection !== "All" && (
-              <>
-                in
-                <span className="text-[#c9a87c] font-semibold">
-                  {activeCollection}
-                </span>
-              </>
-            )}
-          </p>
-          {/* Header Right Info */}
-          <div className="relative" ref={sortRef}>
-            <button
-              onClick={() => setShowSort(!showSort)}
-              className="flex items-center gap-2 text-sm text-gray-600 bg-white border 
-              border-gray-200 px-4 py-2 rounded-full hover:border-[#c9a87c] transition-colors"
-            >
-              <SlidersHorizontal size={14} />
-              {SORT_OPTIONS.find((s) => s.value === sort)?.label}
-              <ChevronRight
-                size={13}
-                className={`transition-transform duration-200 ${showSort ? "rotate-90" : ""}`}
-              />
-            </button>
-            {showSort && (
-              <div
-                className="absolute right-0 top-full mt-2 bg-white rounded-2xl shadow-2xl 
-              border border-gray-100 z-30 min-w-[200px] overflow-hidden"
-              >
-                {SORT_OPTIONS.map((opt) => (
+          <div className="max-w-7xl mx-auto mt-2 md:mt-12 px-4">
+            {/* Search + Sort */}
+            <div className="flex items-center gap-2 md:gap-3 pb-2 md:pb-8">
+              <div className="relative flex-1 md:max-w-lg min-w-0">
+                <Search
+                  size={15}
+                  className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
+                />
+                <input
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search products, flowers…"
+                  className="w-full pl-10 pr-10 py-2 rounded-full border border-gray-200 bg-white
+              text-sm focus:outline-none focus:border-[#c9a87c] focus:ring-2 focus:ring-[#c9a87c]/10 transition-all"
+                />
+                {searchQuery && (
                   <button
-                    key={opt.value}
-                    onClick={() => {
-                      setSort(opt.value);
-                      setShowSort(false);
-                    }}
-                    className={`w-full text-left px-5 py-3 text-sm transition-colors border-b 
+                    onClick={() => setSearchQuery("")}
+                    className="absolute right-3.5 top-1/2 -translate-y-1/2"
+                  >
+                    <X
+                      size={14}
+                      className="text-gray-400 hover:text-gray-600"
+                    />
+                  </button>
+                )}
+              </div>
+
+              <div className="relative md:ml-auto flex-shrink-0" ref={sortRef}>
+                <button
+                  onClick={() => setShowSort(!showSort)}
+                  className="flex items-center gap-2 text-sm text-gray-600 bg-white border
+              border-gray-200 px-3.5 md:px-4 py-2 rounded-full hover:border-[#c9a87c] transition-colors whitespace-nowrap"
+                >
+                  <SlidersHorizontal size={14} />
+                  <span className="hidden sm:inline">
+                    {SORT_OPTIONS.find((s) => s.value === sort)?.label}
+                  </span>
+                  <ChevronRight
+                    size={13}
+                    className={`hidden sm:block transition-transform duration-200 ${showSort ? "rotate-90" : ""}`}
+                  />
+                </button>
+                {showSort && (
+                  <div className="absolute right-0 top-full mt-2 bg-white rounded-2xl shadow-2xl border border-gray-100 z-50 min-w-[200px] overflow-hidden">
+                    {SORT_OPTIONS.map((opt) => (
+                      <button
+                        key={opt.value}
+                        onClick={() => {
+                          setSort(opt.value);
+                          setShowSort(false);
+                        }}
+                        className={`w-full text-left px-5 py-3 text-sm transition-colors border-b
                     border-gray-50 last:border-0
                     ${
                       sort === opt.value
                         ? "bg-[#fdf8f0] text-[#c9a87c] font-bold"
                         : "text-gray-600 hover:bg-gray-50"
                     }`}
-                  >
-                    {opt.value === sort && (
-                      <span className="mr-2 text-[#c9a87c]">✓</span>
-                    )}
-                    {opt.label}
-                  </button>
-                ))}
+                      >
+                        {opt.value === sort && (
+                          <span className="mr-2 text-[#c9a87c]">✓</span>
+                        )}
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
-            )}
+            </div>
+
+            {/* Occasion chips */}
+            <div
+              className="flex gap-2 overflow-x-auto pb-2 md:pb-4"
+              style={{ scrollbarWidth: "none" }}
+            >
+              {OCCASIONS.map((occ) => (
+                <button
+                  key={occ}
+                  onClick={() => setActiveOccasion(occ)}
+                  className={`px-3 md:px-3.5 py-1.5 rounded-full text-xs font-medium whitespace-nowrap flex-shrink-0 transition-all
+              ${
+                activeOccasion === occ
+                  ? "bg-[#1a1a1a] text-white"
+                  : "bg-white border border-gray-200 text-gray-600 hover:border-gray-400"
+              }`}
+                >
+                  {occ}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
+      </div>
 
-        {/* ── Product Grid or Empty State ─── */}
+      {/* ── Main Content (original card width) ── */}
+      <div className="max-w-7xl mx-auto px-4 pt-5 pb-8">
+        <p className="text-sm text-gray-500 mb-5">
+          Showing{" "}
+          <span className="font-semibold text-gray-800">{sorted.length}</span>{" "}
+          products
+          {activeCollection !== "All" && (
+            <>
+              {" "}
+              in{" "}
+              <span className="text-[#c9a87c] font-semibold">
+                {activeCollection}
+              </span>
+            </>
+          )}
+        </p>
+
         {loading ? (
           <Loader />
         ) : error ? (
@@ -357,14 +357,14 @@ const ShopPage = () => {
                 setActiveOccasion("All Occasions");
                 setSearchQuery("");
               }}
-              className="px-8 py-3.5 bg-[#c9a87c] text-white text-sm font-bold rounded-full 
+              className="px-8 py-3.5 bg-[#c9a87c] text-white text-sm font-bold rounded-full
               hover:bg-[#b8966b] transition-colors"
             >
               View All Products
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-5">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-5">
             {sorted.map((p) => (
               <ShopCard
                 key={p.id}
@@ -377,7 +377,6 @@ const ShopPage = () => {
           </div>
         )}
 
-        {/* ── Promo Banner ──────────────────────────────────────── */}
         {sorted.length > 0 && <PromoBanner />}
       </div>
 
