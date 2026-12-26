@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
-import { Heart, Star, ShoppingCart } from "lucide-react";
+import { Heart, Plus, Check, Star } from "lucide-react";
 import { addToCart } from "../../features/cart/cartSlice";
+import { useCartFly } from "../../contexts/CartFlyContext";
 import {
   toggleWishlist,
   selectIsWishlisted,
@@ -10,146 +11,162 @@ import {
 
 const ProductCard = ({ product }) => {
   const dispatch = useDispatch();
+  const { flyToCart, flyToWishlist } = useCartFly() || {};
   const navigate = useNavigate();
   const isWished = useSelector(selectIsWishlisted(product.id));
   const [added, setAdded] = useState(false);
 
-  const discount = Math.round(
-    ((product.originalPrice - product.price) / product.originalPrice) * 100,
-  );
+  const hasDiscount = product.originalPrice > product.price;
 
   const handleAdd = (e) => {
     e.stopPropagation();
-    dispatch(
-      addToCart({
+    const dispatchAdd = () => {
+      dispatch(addToCart({
         id: product.id,
         name: product.name,
         price: product.price,
         image: product.images[0],
         size: "Medium",
         qty: 1,
-      }),
-    );
-    setAdded(true);
-    setTimeout(() => setAdded(false), 2000);
+      }));
+      setAdded(true);
+      setTimeout(() => setAdded(false), 1800);
+    };
+    if (flyToCart) {
+      flyToCart({
+        image: product.images?.[0],
+        sourceEl: e.currentTarget,
+        onComplete: dispatchAdd,
+      });
+    } else {
+      dispatchAdd();
+    }
   };
 
   const handleWishlist = (e) => {
     e.stopPropagation();
-    dispatch(
-      toggleWishlist({
+    const payload = {
         id: product.id,
         name: product.name,
         price: product.price,
         image: product.images[0],
         category: product.category,
-      }),
-    );
+    };
+    if (!isWished && flyToWishlist) {
+      flyToWishlist({
+        sourceEl: e.currentTarget,
+        onComplete: () => dispatch(toggleWishlist(payload)),
+      });
+    } else {
+      dispatch(toggleWishlist(payload));
+    }
   };
 
   return (
-    <div
+    <article
       onClick={() => navigate(`/product/${product.id}`)}
-      className="group relative flex cursor-pointer flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl"
+      style={{
+        fontFamily: '"Instrument Sans", sans-serif',
+        WebkitFontSmoothing: "antialiased",
+      }}
+      className="group flex h-full cursor-pointer flex-col text-[#4a2f3a]"
     >
       {/* ── Image ── */}
-      <div className="relative aspect-[4/5] overflow-hidden">
+      <div className="relative aspect-[4/5] w-full overflow-hidden  bg-[#f3e6cf]/60">
         <img
           src={product.images[0]}
           alt={product.name}
           loading="lazy"
-          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+          className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
         />
 
-        {/* Hover overlay */}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
-
-        {/* Wishlist button */}
+        {/* Quiet Wishlist Icon */}
         <button
           onClick={handleWishlist}
-          className="absolute right-2 top-2 z-10 flex h-7 w-7 items-center justify-center rounded-full bg-white/90 shadow-md backdrop-blur-sm transition-all duration-200 hover:scale-110 sm:right-3 sm:top-3 sm:h-8 sm:w-8"
+          aria-label={isWished ? "Remove from wishlist" : "Add to wishlist"}
+          className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full bg-[#fff3e6]/90 text-[#4a2f3a] backdrop-blur-sm transition-all duration-200 hover:bg-[#fff3e6]"
         >
           <Heart
-            size={12}
-            className={isWished ? "fill-red-400 text-red-400" : "text-gray-400"}
+            size={14}
+            strokeWidth={1.6}
+            className={isWished ? "fill-[#b04a60] text-[#b04a60]" : ""}
           />
         </button>
 
-        {/* Badge */}
+        {/* Single optional badge */}
         {product.badge && (
-          <span className="absolute left-2 top-2 rounded-sm bg-[#1a1a1a] px-2 py-0.5 text-[8px] font-bold uppercase tracking-wider text-white sm:left-3 sm:top-3 sm:px-2.5 sm:py-1 sm:text-[9px] sm:tracking-widest">
+          <span className="absolute left-3 top-3 bg-[#4a2f3a] px-2.5 py-1 text-[9px] font-medium uppercase tracking-[0.16em] text-[#fff3e6] rounded-full">
             {product.badge}
           </span>
         )}
 
-        {/* Discount pill */}
-        <span className="absolute bottom-2 left-2 rounded-full bg-emerald-500 px-2 py-0.5 text-[8px] font-bold text-white sm:bottom-3 sm:left-3 sm:text-[9px]">
-          {discount}% OFF
-        </span>
+        {/* Quick-Add Pill — slides in softly on hover */}
+        <button
+          onClick={handleAdd}
+          className={`absolute bottom-3 left-3 right-3 flex items-center justify-center gap-1.5 rounded-full py-2.5 text-[10.5px] font-semibold uppercase tracking-[0.16em] backdrop-blur-md transition-all duration-300
+            ${
+              added
+                ? "bg-[#b04a60] text-[#fff3e6] opacity-100 translate-y-0"
+                : "bg-[#fff3e6]/95 text-[#4a2f3a] hover:bg-[#4a2f3a] hover:text-[#fff3e6] sm:translate-y-2 sm:opacity-0 sm:group-hover:translate-y-0 sm:group-hover:opacity-100"
+            }`}
+        >
+          {added ? (
+            <>
+              <Check size={12} strokeWidth={2} />
+              Added to Bag
+            </>
+          ) : (
+            <>
+              <Plus size={12} strokeWidth={2} />
+              Add to Bag
+            </>
+          )}
+        </button>
       </div>
 
-      {/* ── Content ── */}
-      <div className="flex flex-1 flex-col p-2.5 sm:p-3.5">
-        {/* Tag */}
-        <p className="mb-0.5 truncate text-[8px] font-bold uppercase tracking-[0.18em] text-[#c9a87c] sm:mb-1 sm:text-[9px] sm:tracking-[0.25em]">
-          {product.tag}
-        </p>
+      {/* ── Clean Info Block ── */}
+      <div className="flex flex-1 flex-col pt-3.5 px-0.5">
+        <div className="flex items-center justify-between gap-2 mb-1">
+          <p className="truncate text-[9.5px] font-medium uppercase tracking-[0.2em] text-[#4a2f3a]/55">
+            {product.tag}
+          </p>
+          <span className="inline-flex shrink-0 items-center gap-1 text-[11px] text-[#4a2f3a]/70">
+            <Star
+              size={10}
+              strokeWidth={1.6}
+              className="fill-[#b04a60] text-[#b04a60]"
+            />
+            <span
+              style={{ fontFamily: "Newsreader, serif" }}
+              className="italic font-medium text-[12.5px] text-[#4a2f3a]"
+            >
+              {product.rating}
+            </span>
+          </span>
+        </div>
 
-        {/* Name */}
-        <h3 className="mb-1.5 line-clamp-2 font-serif text-[13px] font-medium leading-tight text-gray-800 sm:mb-2 sm:text-[15px] sm:leading-snug">
+        <h3
+          style={{ fontFamily: "Newsreader, serif" }}
+          className="line-clamp-1 text-[17px] font-normal tracking-[-0.01em] text-[#4a2f3a] transition-colors duration-200 group-hover:text-[#b04a60] sm:text-[18px]"
+        >
           {product.name}
         </h3>
 
-        {/* Stars */}
-        <div className="mb-2 flex items-center gap-0.5 sm:mb-3 sm:gap-1.5">
-          {[1, 2, 3, 4, 5].map((s) => (
-            <Star
-              key={s}
-              size={9}
-              className={
-                s <= Math.round(product.rating)
-                  ? "fill-amber-400 text-amber-400"
-                  : "fill-gray-200 text-gray-200"
-              }
-            />
-          ))}
-          <span className="ml-0.5 text-[10px] font-semibold text-gray-600 sm:ml-0 sm:text-[11px]">
-            {product.rating}
+        <div className="mt-1.5 flex items-baseline gap-2">
+          <span
+            style={{ fontFamily: "Newsreader, serif" }}
+            className="text-[16px] italic font-medium text-[#4a2f3a] sm:text-[17px]"
+          >
+            ₹{product.price.toLocaleString()}
           </span>
-          <span className="truncate text-[10px] text-gray-400 sm:text-[11px]">
-            ({product.reviews?.toLocaleString()})
-          </span>
-        </div>
-
-        {/* Price + Add to cart */}
-        <div className="mt-auto flex items-center justify-between gap-1.5">
-          <div className="flex min-w-0 flex-col leading-tight sm:block">
-            <span className="text-[14px] font-bold text-gray-900 sm:text-base">
-              ₹{product.price.toLocaleString()}
-            </span>
-            <span className="text-[10px] text-gray-400 line-through sm:ml-2 sm:text-xs">
+          {hasDiscount && (
+            <span className="text-[11px] text-[#4a2f3a]/40 line-through">
               ₹{product.originalPrice.toLocaleString()}
             </span>
-          </div>
-
-          <button
-            onClick={handleAdd}
-            className={`flex shrink-0 items-center justify-center gap-1 rounded-full border px-2.5 py-1 text-[10px] font-bold transition-all duration-200 sm:px-3 sm:py-1.5 sm:text-[11px]
-          ${
-            added
-              ? "border-emerald-500 bg-emerald-500 text-white"
-              : "border-[#c9a87c] text-[#c9a87c] hover:bg-[#c9a87c] hover:text-white"
-          }`}
-          >
-            <ShoppingCart size={10} />
-            {added ? "✓ Added" : "ADD"}
-          </button>
+          )}
         </div>
       </div>
-
-      {/* Bottom gold accent line */}
-      <div className="absolute bottom-0 left-0 h-0.5 w-0 bg-gradient-to-r from-[#c9a87c] to-amber-300 transition-all duration-500 group-hover:w-full" />
-    </div>
+    </article>
   );
 };
 

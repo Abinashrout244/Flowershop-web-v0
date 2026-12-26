@@ -1,7 +1,5 @@
 import { Link } from "react-router-dom";
 import { ChevronRight } from "lucide-react";
-import NavHeader from "../../components/layout/Navbar/Navbar";
-import FlowerFooter from "../../components/layout/Footer/Footer";
 
 const sections = [
   { title: "Shop", links: [{ label: "Shop", to: "/shop" }, { label: "Flowers", to: "/flowers" }, { label: "Plants", to: "/plants" }, { label: "Gifts", to: "/gifts" }, { label: "Weddings", to: "/weddings" }] },
@@ -12,7 +10,6 @@ const sections = [
 
 const SitemapPage = () => (
   <div className="min-h-screen bg-[#faf9f7]">
-    <NavHeader />
     <div className="mx-auto max-w-7xl px-4 py-4">
       <div className="flex items-center gap-2 text-xs text-gray-400">
         <Link to="/" className="hover:text-[#c9a87c]">Home</Link>
@@ -42,7 +39,6 @@ const SitemapPage = () => (
         ))}
       </section>
     </main>
-    <FlowerFooter />
   </div>
 );
 

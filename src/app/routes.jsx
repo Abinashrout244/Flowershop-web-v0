@@ -245,11 +245,19 @@ export const router = createHashRouter(
     },
     {
       path: "/forgot-password",
-      element: <ForgotPassword />,
+      element: (
+        <RouteShell>
+          <ForgotPassword />
+        </RouteShell>
+      ),
     },
     {
       path: "/reset-password",
-      element: <ResetPassword />,
+      element: (
+        <RouteShell>
+          <ResetPassword />
+        </RouteShell>
+      ),
     },
 
     {

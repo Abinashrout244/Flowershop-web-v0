@@ -11,8 +11,6 @@ import {
 } from "lucide-react";
 
 import { useProductsController } from "../../controllers/useProductsController";
-import NavHeader from "../../components/layout/Navbar/Navbar";
-import FlowerFooter from "../../components/layout/Footer/Footer";
 import PlantCard from "./PlantCard";
 import Loader from "../../components/ui/Loader/Loader";
 
@@ -24,7 +22,6 @@ const PlantsPage = () => {
   const plants = products.filter((p) => p.category === "Plants");
 return(
   <div className="min-h-screen bg-[#faf9f7]">
-    <NavHeader />
 
     {/* Breadcrumb */}
     <div className="mx-auto max-w-7xl px-4 py-4">
@@ -180,8 +177,6 @@ return(
         </div>
       )}
     </main>
-
-    <FlowerFooter />
   </div>
 )};
 

@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 
 import { addToCart } from "../../../features/cart/cartSlice";
+import { useCartFly } from "../../../contexts/CartFlyContext";
 import {
   toggleWishlist,
   selectIsWishlisted,
@@ -182,6 +183,7 @@ const StarRating = ({ rating, emptyClass }) => (
 
 const ProductCard = ({ product }) => {
   const dispatch = useDispatch();
+  const { flyToCart, flyToWishlist } = useCartFly() || {};
   const navigate = useNavigate();
   const isWished = useSelector(selectIsWishlisted(product.id));
   const [added, setAdded] = useState(false);
@@ -193,31 +195,46 @@ const ProductCard = ({ product }) => {
 
   const handleAdd = (e) => {
     e.stopPropagation();
-    dispatch(
-      addToCart({
+    const dispatchAdd = () => {
+      dispatch(addToCart({
         id: product.id,
         name: product.name,
         price: product.price,
         image: product.image,
         size: "Medium",
         qty: 1,
-      }),
-    );
-    setAdded(true);
-    setTimeout(() => setAdded(false), 2000);
+      }));
+      setAdded(true);
+      setTimeout(() => setAdded(false), 2000);
+    };
+    if (flyToCart) {
+      flyToCart({
+        image: product.image,
+        sourceEl: e.currentTarget,
+        onComplete: dispatchAdd,
+      });
+    } else {
+      dispatchAdd();
+    }
   };
 
   const handleWishlist = (e) => {
     e.stopPropagation();
-    dispatch(
-      toggleWishlist({
+    const payload = {
         id: product.id,
         name: product.name,
         price: product.price,
         image: product.image,
         category: "Mixed",
-      }),
-    );
+    };
+    if (!isWished && flyToWishlist) {
+      flyToWishlist({
+        sourceEl: e.currentTarget,
+        onComplete: () => dispatch(toggleWishlist(payload)),
+      });
+    } else {
+      dispatch(toggleWishlist(payload));
+    }
   };
 
   return (

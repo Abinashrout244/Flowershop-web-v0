@@ -1,166 +1,217 @@
 import { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { addToCart } from "../../features/cart/cartSlice";
+import { useCartFly } from "../../contexts/CartFlyContext";
 import {
   toggleWishlist,
   selectIsWishlisted,
 } from "../../features/user/wishlistSlice";
-import { Heart, ShoppingCart, Star, Droplets, Sun } from "lucide-react";
+import { Heart, ShoppingBag, Star, Droplets, Sun, Check } from "lucide-react";
 
 const PlantCard = ({ product }) => {
   const dispatch = useDispatch();
+  const { flyToCart, flyToWishlist } = useCartFly() || {};
   const navigate = useNavigate();
   const isWished = useSelector(selectIsWishlisted(product.id));
   const [added, setAdded] = useState(false);
-  const discount = Math.round(
-    ((product.originalPrice - product.price) / product.originalPrice) * 100,
-  );
+
+  const discount =
+    product.originalPrice > product.price
+      ? Math.round(
+          ((product.originalPrice - product.price) / product.originalPrice) *
+            100,
+        )
+      : 0;
 
   const handleAdd = (e) => {
     e.stopPropagation();
-    dispatch(
-      addToCart({
+    const dispatchAdd = () => {
+      dispatch(addToCart({
         id: product.id,
         name: product.name,
         price: product.price,
         image: product.images[0],
-        size: product.sizes[0]?.label || "Small Pot",
+        size: product.sizes?.[0]?.label || "Small Pot",
         qty: 1,
-      }),
-    );
-    setAdded(true);
-    setTimeout(() => setAdded(false), 2000);
+      }));
+      setAdded(true);
+      setTimeout(() => setAdded(false), 1800);
+    };
+    if (flyToCart) {
+      flyToCart({
+        image: product.images?.[0],
+        sourceEl: e.currentTarget,
+        onComplete: dispatchAdd,
+      });
+    } else {
+      dispatchAdd();
+    }
   };
 
   const handleWish = (e) => {
     e.stopPropagation();
-    dispatch(
-      toggleWishlist({
+    const payload = {
         id: product.id,
         name: product.name,
         price: product.price,
         image: product.images[0],
         category: product.category,
-      }),
-    );
+    };
+    if (!isWished && flyToWishlist) {
+      flyToWishlist({
+        sourceEl: e.currentTarget,
+        onComplete: () => dispatch(toggleWishlist(payload)),
+      });
+    } else {
+      dispatch(toggleWishlist(payload));
+    }
   };
 
   return (
-    <div
+    <article
       onClick={() => navigate(`/product/${product.id}`)}
-      className="group relative flex cursor-pointer flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl"
+      style={{
+        fontFamily: '"Instrument Sans", sans-serif',
+        WebkitFontSmoothing: "antialiased",
+      }}
+      className="group flex h-full cursor-pointer flex-col text-[#4a2f3a]"
     >
-      {/* Image */}
-      <div className="relative aspect-[4/5] overflow-hidden">
+      {/* ── Frameless Full-Bleed Image Surface ── */}
+      <div className="relative aspect-[4/5] w-full overflow-hidden rounded-[20px] bg-[#f3e6cf]/60">
         <img
           src={product.images[0]}
           alt={product.name}
           loading="lazy"
-          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+          className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.05]"
         />
 
-        {/* Hover overlay */}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/30 via-transparent to-transparent opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
+        {/* Soft bottom gradient for floating actions */}
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#2a1720]/40 via-transparent to-transparent opacity-60 transition-opacity duration-500 group-hover:opacity-90" />
 
-        {/* Wishlist */}
-        <button
-          onClick={handleWish}
-          className="absolute right-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-white/90 shadow-md backdrop-blur-sm transition-all duration-200 hover:scale-110"
-        >
-          <Heart
-            size={13}
-            className={isWished ? "fill-red-400 text-red-400" : "text-gray-400"}
-          />
-        </button>
-
-        {/* Badge */}
-        {product.badge && (
-          <span className="absolute left-3 top-3 rounded-sm bg-[#1a1a1a] px-2.5 py-1 text-[9px] font-bold uppercase tracking-widest text-white">
-            {product.badge}
-          </span>
-        )}
-
-        {/* Discount */}
-        <span className="absolute bottom-3 left-3 rounded-full bg-emerald-500 px-2 py-0.5 text-[9px] font-bold text-white">
-          {discount}% OFF
-        </span>
-      </div>
-
-      {/* Content */}
-      <div className="flex flex-1 flex-col p-3">
-        {/* Tag */}
-        <p className="mb-1 text-[9px] font-bold uppercase tracking-[0.2em] text-emerald-600">
-          {product.tag}
-        </p>
-
-        {/* Name */}
-        <h3 className="mb-1 font-serif text-sm font-medium leading-snug text-gray-800">
-          {product.name}
-        </h3>
-
-        {/* Care icons */}
-        <div className="mb-2 flex items-center gap-2">
-          <div className="flex items-center gap-0.5 rounded-full bg-emerald-50 px-2 py-0.5">
-            <Droplets size={8} className="text-emerald-500" />
-            <span className="text-[8px] font-medium text-emerald-600">
-              Low Water
+        {/* Top row: quiet badge + floating heart */}
+        <div className="absolute inset-x-3 top-3 z-10 flex items-center justify-between">
+          {product.badge ? (
+            <span className="rounded-full bg-[#4a2f3a]/85 px-2.5 py-1 text-[9px] font-medium uppercase tracking-[0.18em] text-[#fff3e6] backdrop-blur-md">
+              {product.badge}
             </span>
-          </div>
-          <div className="flex items-center gap-0.5 rounded-full bg-amber-50 px-2 py-0.5">
-            <Sun size={8} className="text-amber-500" />
-            <span className="text-[8px] font-medium text-amber-600">
-              Bright Light
-            </span>
-          </div>
-        </div>
+          ) : (
+            <span />
+          )}
 
-        {/* Stars */}
-        <div className="mb-2 flex items-center gap-1">
-          {[1, 2, 3, 4, 5].map((s) => (
-            <Star
-              key={s}
-              size={9}
-              className={
-                s <= Math.round(product.rating)
-                  ? "fill-amber-400 text-amber-400"
-                  : "fill-gray-200 text-gray-200"
-              }
+          <button
+            onClick={handleWish}
+            aria-label={isWished ? "Remove from wishlist" : "Add to wishlist"}
+            className={`flex h-8 w-8 items-center justify-center rounded-full backdrop-blur-md transition-all duration-300 hover:scale-110 active:scale-95 ${
+              isWished
+                ? "bg-[#b04a60] text-[#fff3e6]"
+                : "bg-[#fff3e6]/80 text-[#4a2f3a] hover:bg-[#fff3e6]"
+            }`}
+          >
+            <Heart
+              size={14}
+              strokeWidth={1.6}
+              className={isWished ? "fill-[#fff3e6]" : ""}
             />
-          ))}
-          <span className="ml-0.5 text-[10px] text-gray-400">
-            ({product.reviews?.toLocaleString()})
-          </span>
+          </button>
         </div>
 
-        {/* Price + Add */}
-        <div className="mt-auto flex items-center justify-between">
-          <div>
-            <span className="text-sm font-bold text-gray-900">
-              ₹{product.price.toLocaleString()}
+        {/* Slide-up glass Quick-Add strip on hover (always accessible via button below on mobile) */}
+        <div className="absolute inset-x-3 bottom-3 z-10 flex items-end justify-between gap-2">
+          {/* Minimal care metadata directly on the photo */}
+          <div className="flex items-center gap-2 rounded-full bg-[#fff3e6]/85 px-2.5 py-1 text-[9px] font-medium text-[#4a2f3a] backdrop-blur-md">
+            <span className="inline-flex items-center gap-1">
+              <Droplets
+                size={10}
+                strokeWidth={1.7}
+                className="text-[#4a2f3a]"
+              />
+              Low
             </span>
-            <span className="ml-1.5 text-[11px] text-gray-400 line-through">
-              ₹{product.originalPrice.toLocaleString()}
+            <span className="h-2.5 w-px bg-[#4a2f3a]/20" />
+            <span className="inline-flex items-center gap-1">
+              <Sun size={10} strokeWidth={1.7} className="text-[#b04a60]" />
+              Bright
             </span>
           </div>
+
+          {/* Floating quick-add button */}
           <button
             onClick={handleAdd}
-            className={`flex items-center gap-1 rounded-full border px-2.5 py-1.5 text-[10px] font-bold transition-all duration-200
-              ${
-                added
-                  ? "border-emerald-500 bg-emerald-500 text-white"
-                  : "border-[#c9a87c] text-[#c9a87c] hover:bg-[#c9a87c] hover:text-white"
-              }`}
+            aria-label={`Add ${product.name} to bag`}
+            className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] backdrop-blur-md transition-all duration-300 active:scale-95 ${
+              added
+                ? "bg-[#b04a60] text-[#fff3e6]"
+                : "bg-[#fff3e6]/95 text-[#4a2f3a] hover:bg-[#4a2f3a] hover:text-[#fff3e6]"
+            }`}
           >
-            <ShoppingCart size={10} />
-            {added ? "✓ Added" : "ADD"}
+            {added ? (
+              <Check size={11} strokeWidth={2} />
+            ) : (
+              <ShoppingBag size={11} strokeWidth={1.7} />
+            )}
+            {added ? "Added" : "Add"}
           </button>
         </div>
       </div>
 
-      {/* Bottom accent */}
-      <div className="absolute bottom-0 left-0 h-0.5 w-0 bg-gradient-to-r from-emerald-400 to-teal-400 transition-all duration-500 group-hover:w-full" />
-    </div>
+      {/* ── Open Editorial Copy (no card box, sits straight on the page) ── */}
+      <div className="flex flex-1 flex-col px-0.5 pt-3">
+        {/* Category tag + rating on one clean line */}
+        <div className="mb-1 flex items-center justify-between gap-2">
+          <p className="truncate text-[9.5px] font-medium uppercase tracking-[0.2em] text-[#b04a60]">
+            {product.tag}
+          </p>
+          <div className="flex shrink-0 items-center gap-1 text-[#4a2f3a]/70">
+            <Star
+              size={10}
+              strokeWidth={1.6}
+              className="fill-[#b04a60] text-[#b04a60]"
+            />
+            <span
+              style={{ fontFamily: "Newsreader, serif" }}
+              className="text-[12.5px] italic font-semibold leading-none text-[#4a2f3a]"
+            >
+              {product.rating}
+            </span>
+            <span className="text-[10px] text-[#4a2f3a]/45">
+              ({product.reviews?.toLocaleString()})
+            </span>
+          </div>
+        </div>
+
+        {/* Serif Title */}
+        <h3
+          style={{ fontFamily: "Newsreader, serif" }}
+          className="mb-2 line-clamp-2 text-[17px] font-normal leading-[1.2] tracking-[-0.012em] text-[#4a2f3a] transition-colors duration-300 group-hover:text-[#b04a60] sm:text-[19px]"
+        >
+          {product.name}
+        </h3>
+
+        {/* Price line with hairline rule */}
+        <div className="mt-auto flex items-baseline justify-between border-t border-[#4a2f3a]/10 pt-2">
+          <div className="flex items-baseline gap-2">
+            <span
+              style={{ fontFamily: "Newsreader, serif" }}
+              className="text-[18px] italic font-medium leading-none text-[#4a2f3a]"
+            >
+              ₹{product.price.toLocaleString()}
+            </span>
+            {product.originalPrice > product.price && (
+              <span className="text-[11px] text-[#4a2f3a]/40 line-through">
+                ₹{product.originalPrice.toLocaleString()}
+              </span>
+            )}
+          </div>
+
+          {discount > 0 && (
+            <span className="text-[9.5px] font-semibold uppercase tracking-[0.12em] text-[#b04a60]">
+              −{discount}%
+            </span>
+          )}
+        </div>
+      </div>
+    </article>
   );
 };
 

@@ -21,8 +21,6 @@ import {
   applyPromo,
 } from "../../features/cart/cartSlice";
 
-import NavHeader from "../../components/layout/Navbar/Navbar";
-import FlowerFooter from "../../components/layout/Footer/Footer";
 
 const DELIVERY_FEE = 99;
 
@@ -59,7 +57,6 @@ const CartPage = () => {
 
   return (
     <div className="min-h-screen bg-[#faf9f7]">
-      <NavHeader />
 
       {/* Breadcrumb */}
       <div className="max-w-7xl mx-auto px-4 py-3">
@@ -365,8 +362,6 @@ const CartPage = () => {
           </div>
         )}
       </div>
-
-      <FlowerFooter />
     </div>
   );
 };

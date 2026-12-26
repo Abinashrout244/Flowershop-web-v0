@@ -1,25 +1,14 @@
-import { useState, useRef, useEffect, use } from "react";
+import { useState, useRef, useEffect } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useSelector } from "react-redux";
-import {
-  Search,
-  Heart,
-  ShoppingBag,
-  User,
-  Menu,
-  X,
-  ArrowUpRight,
-  Sun,
-  Moon,
-  LogIn,
-} from "lucide-react";
+import { Search, Heart, User, Menu, X, Sun, Moon, LogIn } from "lucide-react";
 import { selectCartCount } from "../../../features/cart/cartSlice";
 import { selectWishlistCount } from "../../../features/user/wishlistSlice";
 import { useProductsController } from "../../../controllers/useProductsController";
 import Loader from "../../ui/Loader/Loader";
-import logo from "../../../assets/images/logonew.png";
 import { useTheme } from "../../../contexts/useTheme";
 import MobileBottomNav from "./MobileBottomNav";
+import { useCartFly } from "../../../contexts/CartFlyContext";
 
 /* ─── Nav links ─── */
 const shopNavLinks = [
@@ -30,22 +19,48 @@ const shopNavLinks = [
   { label: "Shop", href: "/shop" },
 ];
 
-/* ─── Glass tokens (Tailwind-only) ───
-   relative + isolate + before:-z-10 → sheen sits behind content,
-   above the blurred backdrop. */
-const glassBase =
-  "relative isolate backdrop-blur-2xl backdrop-saturate-150 before:absolute before:inset-0 before:-z-10 before:rounded-[inherit] before:pointer-events-none before:bg-gradient-to-b";
+/* ─── Shared fonts + mobile menu keyframes ─── */
+const injectNavFonts = () => {
+  if (document.getElementById("lw-nav-fonts")) return;
+  const st = document.createElement("style");
+  st.id = "lw-nav-fonts";
+  st.textContent = `
+    @font-face{font-family:Newsreader;src:url(https://fonts.gstatic.com/s/newsreader/v26/cY9AfjOCX1hbuyalUrK4397yjA.woff2) format("woff2");font-weight:300 600;font-style:normal;font-display:block}
+    @font-face{font-family:"Instrument Sans";src:url(https://fonts.gstatic.com/s/instrumentsans/v4/pxiTypc9vsFDm051Uf6KVwgkfoSxQ0GsQv8ToedPibnr0SZe1Q.woff2) format("woff2");font-weight:400 700;font-display:block}
 
-const glassDark = `${glassBase} bg-white/[0.07] border border-white/20 before:from-white/20 before:via-white/[0.04] before:to-transparent shadow-[0_10px_40px_-8px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.35),inset_0_-1px_0_rgba(255,255,255,0.06)]`;
-
-const glassLight = `${glassBase} bg-[#fffaf2]/50 border border-white/70 before:from-white/60 before:via-white/10 before:to-[#c9a87c]/10 shadow-[0_10px_40px_-8px_rgba(122,78,40,0.28),inset_0_1px_0_rgba(255,255,255,0.9),inset_0_-1px_0_rgba(201,168,124,0.25)]`;
-
-/* frosted white bar used when scrolled / on inner pages */
-const glassBar =
-  "bg-white/75 backdrop-blur-2xl backdrop-saturate-150 border-b border-white/70 shadow-[0_8px_32px_-8px_rgba(0,0,0,0.12),inset_0_-1px_0_rgba(201,168,124,0.2)]";
+    @keyframes fb-menu-curtain {
+      from {
+        opacity: 0;
+        transform: translateY(-18px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    @keyframes fb-menu-item-in {
+      from {
+        opacity: 0;
+        transform: translateY(22px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .fb-menu-curtain {
+      animation: fb-menu-curtain 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    .fb-menu-item {
+      opacity: 0;
+      animation: fb-menu-item-in 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+  `;
+  document.head.appendChild(st);
+};
 
 /* ════════════════════════════════════════════════════════════
-   NAVBAR
+   NAVBAR (Single unified bar)
    ════════════════════════════════════════════════════════════ */
 const Navbar = () => {
   const location = useLocation();
@@ -54,6 +69,7 @@ const Navbar = () => {
   const wishlistCount = useSelector(selectWishlistCount);
   const { isDark, toggleTheme } = useTheme();
   const { products, loading: productsLoading } = useProductsController();
+  const { bagRef, bagPulse, wishlistRef, wishPulse } = useCartFly() || {};
 
   const isHome = location.pathname === "/";
 
@@ -61,22 +77,34 @@ const Navbar = () => {
   const [query, setQuery] = useState("");
   const [suggestions, setSuggestions] = useState([]);
   const [showSugg, setShowSugg] = useState(false);
-  const [imgError, setImgError] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const [user, setUser] = useState(true);
+  const [user] = useState(true);
 
   const desktopSearchRef = useRef(null);
   const mobileSearchRef = useRef(null);
+  const searchInputRef = useRef(null);
 
-  /* ── Scroll listener (home only) ── */
   useEffect(() => {
-    if (!isHome) return;
+    injectNavFonts();
+  }, []);
+
+  /* ── Lock body scroll while full-page mobile menu is open ── */
+  useEffect(() => {
+    document.body.style.overflow = menuOpen ? "hidden" : "";
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [menuOpen]);
+
+  /* ── Scroll listener ── */
+  useEffect(() => {
     const onScroll = () =>
       setScrolled(window.scrollY > window.innerHeight * 0.85);
     window.addEventListener("scroll", onScroll, { passive: true });
     onScroll();
     return () => window.removeEventListener("scroll", onScroll);
-  }, [isHome]);
+  }, [location.pathname]);
 
   /* ── Live search ── */
   useEffect(() => {
@@ -101,14 +129,16 @@ const Navbar = () => {
     setShowSugg(true);
   }, [query, products]);
 
-  /* ── Close dropdown on outside click ── */
+  /* ── Close dropdown / search on outside click ── */
   useEffect(() => {
     const handler = (e) => {
       if (
         !desktopSearchRef.current?.contains(e.target) &&
         !mobileSearchRef.current?.contains(e.target)
-      )
+      ) {
         setShowSugg(false);
+        setSearchOpen(false);
+      }
     };
     document.addEventListener("mousedown", handler);
     return () => document.removeEventListener("mousedown", handler);
@@ -117,6 +147,7 @@ const Navbar = () => {
   /* ── Close menu on route change ── */
   useEffect(() => {
     setMenuOpen(false);
+    setSearchOpen(false);
   }, [location.pathname]);
 
   const handleSearch = (e) => {
@@ -125,152 +156,117 @@ const Navbar = () => {
       navigate(`/flowers?search=${encodeURIComponent(query)}`);
       setQuery("");
       setShowSugg(false);
+      setSearchOpen(false);
     }
   };
-  const handleSuggClick = (p) => {
+
+  const handleSuggClick = () => {
     setQuery("");
     setShowSugg(false);
     setMenuOpen(false);
+    setSearchOpen(false);
   };
-  /* ── Theme toggle button ── */
-  const ThemeBtn = ({ glass = false }) => {
-    const cls = glass
-      ? isDark
-        ? "text-white/70 hover:text-white bg-white/5 hover:bg-white/15 ring-1 ring-white/15"
-        : "text-[#7a4e28]/80 hover:text-[#7a4e28] bg-white/30 hover:bg-white/60 ring-1 ring-white/60"
-      : "text-gray-500 hover:text-[#c9a87c] hover:bg-gray-100";
-    return (
-      <button
-        onClick={toggleTheme}
-        title={isDark ? "Switch to Light theme" : "Switch to Dark theme"}
-        className={`relative flex items-center justify-center p-2 rounded-full transition-all duration-300 ${cls}`}
+
+  // Transparent light text on top of home hero; frosted cream & plum when scrolled or on other routes
+  const solid = scrolled || !isHome;
+  const inkColor = solid ? "#4a2f3a" : "#fff3e6";
+  const subtleBg = solid
+    ? "bg-[#f3e6cf]/85 backdrop-blur-md border-b border-[#4a2f3a]/10"
+    : "bg-transparent";
+
+  return (
+    <>
+      <header
+        className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ${subtleBg}`}
+        style={{
+          color: inkColor,
+          fontFamily: '"Instrument Sans", sans-serif',
+          WebkitFontSmoothing: "antialiased",
+        }}
       >
-        <span className="flex items-center justify-center w-4.5 h-4.5 transition-transform duration-300 hover:scale-110">
-          {isDark ? <Sun size={16} /> : <Moon size={16} />}
-        </span>
-      </button>
-    );
-  };
-
-  /* ════════════════════════════════════════════════════════
-     HOME PAGE — floating glass pill → frosted bar on scroll
-     ════════════════════════════════════════════════════════ */
-  if (isHome) {
-    const iconCls = scrolled
-      ? "text-gray-700 hover:text-[#c9a87c] hover:bg-white/60"
-      : isDark
-        ? "text-white/80 hover:text-white hover:bg-white/10"
-        : "text-[#7a4e28]/80 hover:text-[#7a4e28] hover:bg-white/50";
-    const linkCls = (href) => {
-      const active = location.pathname === href;
-      if (scrolled)
-        return `px-3 py-1.5 text-sm font-body font-medium rounded-full transition-all duration-200 ${active ? "text-[#c9a87c] bg-[#c9a87c]/10 ring-1 ring-[#c9a87c]/20" : "text-gray-700 hover:text-[#c9a87c] hover:bg-white/70"}`;
-      if (isDark)
-        return `px-3 py-1.5 text-sm font-body font-medium rounded-full transition-all duration-200 ${active ? "text-white bg-white/15 ring-1 ring-white/25 shadow-[inset_0_1px_0_rgba(255,255,255,0.25)]" : "text-white/75 hover:text-white hover:bg-white/10"}`;
-      return `px-3 py-1.5 text-sm font-body font-medium rounded-full transition-all duration-200 ${active ? "text-[#7a4e28] bg-white/60 ring-1 ring-white/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)]" : "text-[#7a4e28]/80 hover:text-[#7a4e28] hover:bg-white/50"}`;
-    };
-
-    // floating pill glass
-    const pillGlass = isDark ? glassDark : glassLight;
-    // scrolled shop-now button
-    const shopNowCls = scrolled
-      ? "bg-gradient-to-b from-[#d4b68b] to-[#c9a87c] text-white shadow-[0_4px_14px_rgba(201,168,124,0.45),inset_0_1px_0_rgba(255,255,255,0.4)] hover:from-[#c9a87c] hover:to-[#b8965f]"
-      : isDark
-        ? "bg-white/90 text-black shadow-[0_4px_16px_rgba(255,255,255,0.2),inset_0_1px_0_rgba(255,255,255,1)] hover:bg-white"
-        : "bg-gradient-to-b from-[#d4b68b] to-[#c9a87c] text-white shadow-[0_4px_14px_rgba(201,168,124,0.45),inset_0_1px_0_rgba(255,255,255,0.4)] hover:from-[#c9a87c] hover:to-[#b8965f]";
-    // cart badge in floating pill
-    const cartBadgeCls = scrolled
-      ? "bg-[#1a1a1a] text-white"
-      : isDark
-        ? "bg-white text-black"
-        : "bg-[#7a4e28] text-white";
-    // mobile drawer link cls
-    const mobLinkCls = (href) => {
-      const active = location.pathname === href;
-      if (scrolled)
-        return `block text-sm font-body font-medium py-2.5 px-3 rounded-xl transition-colors ${active ? "text-[#c9a87c] bg-[#c9a87c]/10" : "text-gray-700 hover:text-[#c9a87c] hover:bg-gray-50"}`;
-      if (isDark)
-        return `block text-sm font-body font-medium py-2.5 px-3 rounded-xl transition-colors ${active ? "text-white bg-white/15 ring-1 ring-white/20" : "text-white/80 hover:text-white hover:bg-white/10"}`;
-      return `block text-sm font-body font-medium py-2.5 px-3 rounded-xl transition-colors ${active ? "text-[#7a4e28] bg-white/60 ring-1 ring-white/80" : "text-[#7a4e28]/80 hover:text-[#7a4e28] hover:bg-white/50"}`;
-    };
-    const mobDrawerBg = scrolled
-      ? "bg-white/90 backdrop-blur-2xl border border-white/70 shadow-[0_16px_40px_-12px_rgba(0,0,0,0.2)] rounded-2xl mx-4"
-      : `${isDark ? glassDark : glassLight} rounded-2xl mx-0`;
-    const mobThemeBtnCls = scrolled
-      ? "border-[#c9a87c] text-[#c9a87c]"
-      : isDark
-        ? "border-white/30 text-white/80 bg-white/5"
-        : "border-[#c9a87c]/60 text-[#7a4e28]/80 bg-white/30";
-
-    // search input style tokens
-    const searchInputCls = scrolled
-      ? "bg-white/70 border-gray-200/80 text-gray-800 placeholder-gray-400 focus:border-[#c9a87c] focus:ring-[#c9a87c]/10"
-      : isDark
-        ? "bg-white/10 border-white/15 text-white placeholder-white/40 focus:border-white/40 focus:ring-white/10 shadow-[inset_0_1px_2px_rgba(0,0,0,0.2)]"
-        : "bg-white/40 border-white/70 text-[#3a1f0a] placeholder-[#7a4e28]/50 focus:border-[#c9a87c]/60 focus:ring-[#c9a87c]/10 shadow-[inset_0_1px_2px_rgba(122,78,40,0.08)]";
-    const searchIconCls = scrolled
-      ? "text-gray-400"
-      : isDark
-        ? "text-white/40"
-        : "text-[#7a4e28]/40";
-
-    return (
-      <>
-        <nav
-          className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ${scrolled ? glassBar + " px-0 py-0" : "px-3 sm:px-4 md:px-8 lg:px-16 pt-3 sm:pt-4"}`}
-        >
-          <div
-            className={`flex items-center justify-between gap-2 transition-all duration-500 ${scrolled ? "max-w-7xl mx-auto px-4 h-16 md:h-[68px]" : `${pillGlass} rounded-full max-w-7xl mx-auto px-3 sm:px-5 py-2`}`}
+        <div className="flex items-center justify-between px-5 md:px-12 h-[68px] md:h-[76px]">
+          {/* Brand Wordmark (Newsreader 500) */}
+          <Link
+            to="/"
+            className="flex items-baseline gap-1.5 leading-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-current rounded"
+            style={{
+              fontFamily: "Newsreader, serif",
+              fontWeight: 500,
+              letterSpacing: "-0.02em",
+            }}
           >
-            {/* Logo */}
-            <Link to="/" className="flex-shrink-0">
-              {scrolled ? (
-                !imgError ? (
-                  <img
-                    src={logo}
-                    alt="Flora & Bloom"
-                    className="h-12 w-auto object-contain"
-                    onError={() => setImgError(true)}
-                  />
-                ) : (
-                  <LogoText dark />
-                )
-              ) : (
-                <LogoText dark={!isDark} />
-              )}
-            </Link>
+            <span className="text-[26px] md:text-[32px]">
+              Flora &amp; Bloom.
+            </span>
+          </Link>
 
-            {/* Center nav links */}
-            <div className="hidden lg:flex items-center gap-0.5 flex-1 justify-center">
-              {shopNavLinks.map(({ label, href }) => (
-                <Link key={label} to={href} className={linkCls(href)}>
-                  {label}
-                </Link>
-              ))}
-            </div>
+          {/* Right group: Links + Search + Icons */}
+          <div className="flex items-center gap-5 md:gap-10">
+            {/* Desktop nav links */}
+            <nav className="hidden lg:flex items-center gap-8 xl:gap-11">
+              {shopNavLinks.map(({ label, href }) => {
+                const active = location.pathname === href;
+                return (
+                  <Link
+                    key={label}
+                    to={href}
+                    className={`text-[15px] font-[450] tracking-[-0.005em] leading-none transition-opacity duration-200 ${
+                      active
+                        ? "opacity-100 underline underline-offset-4"
+                        : "opacity-85 hover:opacity-100"
+                    }`}
+                  >
+                    {label}
+                  </Link>
+                );
+              })}
+            </nav>
 
-            {/* ── Search input (desktop, between links and icons) ── */}
+            {/* Expandable Search (Desktop) */}
             <div
-              className="hidden md:flex flex-shrink-0 relative"
+              className="hidden md:flex items-center relative"
               ref={desktopSearchRef}
             >
-              <form
-                onSubmit={handleSearch}
-                className="relative flex items-center"
-              >
-                <Search
-                  size={14}
-                  className={`absolute left-3 pointer-events-none transition-colors ${searchIconCls}`}
-                />
-                <input
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  onFocus={() => suggestions.length > 0 && setShowSugg(true)}
-                  type="text"
-                  placeholder="Search flowers…"
-                  className={`pl-8 pr-3 py-1.5 text-xs rounded-full border backdrop-blur-md transition-all duration-300 focus:outline-none focus:ring-2 focus:w-52 w-32 ${searchInputCls}`}
-                />
-              </form>
+              {searchOpen ? (
+                <form
+                  onSubmit={handleSearch}
+                  className="relative flex items-center"
+                >
+                  <Search
+                    size={15}
+                    strokeWidth={1.6}
+                    className="absolute left-3 pointer-events-none opacity-65"
+                  />
+                  <input
+                    ref={searchInputRef}
+                    autoFocus
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    onFocus={() => suggestions.length > 0 && setShowSugg(true)}
+                    type="text"
+                    placeholder="Search bouquets…"
+                    className={`pl-9 pr-3 py-1.5 w-48 text-[13px] rounded-full border bg-transparent transition-all focus:outline-none ${
+                      solid
+                        ? "border-[#4a2f3a]/25 text-[#4a2f3a] placeholder:text-[#4a2f3a]/45 focus:border-[#4a2f3a]"
+                        : "border-[#fff3e6]/35 text-[#fff3e6] placeholder:text-[#fff3e6]/55 focus:border-[#fff3e6]"
+                    }`}
+                  />
+                </form>
+              ) : (
+                <button
+                  onClick={() => setSearchOpen(true)}
+                  aria-label="Search"
+                  className="p-1 opacity-85 hover:opacity-100 transition-opacity"
+                >
+                  <Search
+                    size={19}
+                    strokeWidth={1.6}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </button>
+              )}
+
               {showSugg && (productsLoading || suggestions.length > 0) && (
                 <SearchDropdown
                   suggestions={suggestions}
@@ -283,256 +279,57 @@ const Navbar = () => {
               )}
             </div>
 
-            {/* Right icons */}
+            {/* Action Icons (1.6 stroke, round caps & joins) */}
             {user ? (
-              <div className="flex items-center gap-1">
-                <ThemeBtn glass={!scrolled} />
-                {/* Cart + Wishlist only on md+ — on mobile they're in the bottom nav */}
-                <Link
-                  to="/wishlist"
-                  className={`relative p-2 rounded-full transition-colors hidden md:flex ${iconCls}`}
-                >
-                  <Heart size={17} />
-                  {wishlistCount > 0 && (
-                    <span className="absolute top-0.5 right-0.5 w-3.5 h-3.5 bg-rose-500 text-white text-[8px] rounded-full flex items-center justify-center font-bold">
-                      {wishlistCount}
-                    </span>
-                  )}
-                </Link>
-                <Link
-                  to="/cart"
-                  className={`relative p-2 rounded-full transition-colors hidden md:flex ${iconCls}`}
-                >
-                  <ShoppingBag size={17} />
-                  {cartCount > 0 && (
-                    <span
-                      className={`absolute top-0.5 right-0.5 w-3.5 h-3.5 text-[8px] rounded-full flex items-center justify-center font-bold ${cartBadgeCls}`}
-                    >
-                      {cartCount}
-                    </span>
-                  )}
-                </Link>
-                <Link
-                  to="/profile"
-                  className={`hidden md:flex p-2 rounded-full transition-colors ${iconCls}`}
-                >
-                  <User size={17} />
-                </Link>
-                <Link
-                  to="/flowers"
-                  className={`hidden md:flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-body font-semibold hover:scale-105 transition-all ${shopNowCls}`}
-                >
-                  Shop Now <ArrowUpRight size={13} />
-                </Link>
+              <div className="flex items-center gap-4 md:gap-5">
                 <button
-                  className={`lg:hidden p-2 rounded-full transition-colors ${iconCls}`}
-                  onClick={() => setMenuOpen(!menuOpen)}
-                  aria-label="Toggle menu"
+                  onClick={toggleTheme}
+                  aria-label={
+                    isDark ? "Switch to Light theme" : "Switch to Dark theme"
+                  }
+                  className="hidden md:flex p-1 opacity-85 hover:opacity-100 transition-opacity"
                 >
-                  {menuOpen ? <X size={20} /> : <Menu size={20} />}
+                  {isDark ? (
+                    <Sun
+                      size={18}
+                      strokeWidth={1.6}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  ) : (
+                    <Moon
+                      size={18}
+                      strokeWidth={1.6}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  )}
                 </button>
-              </div>
-            ) : (
-              <Link
-                to="/login"
-                className="inline-flex items-center justify-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold tracking-wide bg-[#FAF7F2]/90 text-[#2D2A26] border border-white/80 backdrop-blur-md shadow-[0_4px_14px_rgba(0,0,0,0.12),inset_0_1px_0_rgba(255,255,255,1)] hover:bg-white hover:scale-105 active:scale-95 transition-all duration-200"
-              >
-                <LogIn size={14} className="stroke-[2.2]" />
-                <span>Login</span>
-              </Link>
-            )}
-          </div>
 
-          {/* Mobile dropdown — category links + search + theme toggle */}
-          {menuOpen && (
-            <div className={`lg:hidden mt-2 max-w-7xl mx-auto ${mobDrawerBg}`}>
-              <div className="p-4 space-y-0.5">
-                {/* Mobile search */}
-                <div className="relative mb-3" ref={mobileSearchRef}>
-                  <form
-                    onSubmit={(e) => {
-                      handleSearch(e);
-                      setMenuOpen(false);
-                    }}
-                  >
-                    <Search
-                      size={13}
-                      className="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"
-                    />
-                    <input
-                      value={query}
-                      onChange={(e) => setQuery(e.target.value)}
-                      onFocus={() =>
-                        suggestions.length > 0 && setShowSugg(true)
-                      }
-                      placeholder="Search flowers, gifts…"
-                      className="w-full pl-9 pr-4 py-2 rounded-full border border-white/70 bg-white/70 backdrop-blur-md text-sm text-gray-800 placeholder-gray-400 shadow-[inset_0_1px_2px_rgba(0,0,0,0.05)] focus:outline-none focus:border-[#c9a87c] focus:ring-2 focus:ring-[#c9a87c]/10"
-                    />
-                  </form>
-
-                  {showSugg && (productsLoading || suggestions.length > 0) && (
-                    <SearchDropdown
-                      suggestions={suggestions}
-                      loading={productsLoading}
-                      query={query}
-                      onSelect={handleSuggClick}
-                      onViewAll={(e) => {
-                        handleSearch(e);
-                        setMenuOpen(false);
-                      }}
-                      compact
-                    />
-                  )}
-                </div>
-
-                {shopNavLinks.map(({ label, href }) => (
-                  <Link
-                    key={label}
-                    to={href}
-                    onClick={() => setMenuOpen(false)}
-                    className={mobLinkCls(href)}
-                  >
-                    {label}
-                  </Link>
-                ))}
-                <div
-                  className={`flex items-center gap-3 pt-3 px-1 border-t mt-2 ${scrolled ? "border-gray-100" : isDark ? "border-white/10" : "border-[#c9a87c]/20"}`}
-                >
-                  <button
-                    onClick={toggleTheme}
-                    className={`flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full border transition-all ${mobThemeBtnCls}`}
-                  >
-                    {isDark ? <Sun size={12} /> : <Moon size={12} />}
-                    {isDark ? "Light" : "Dark"}
-                  </button>
-                  <Link
-                    to="/flowers"
-                    onClick={() => setMenuOpen(false)}
-                    className={`ml-auto flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold ${shopNowCls}`}
-                  >
-                    Shop Now <ArrowUpRight size={12} />
-                  </Link>
-                </div>
-              </div>
-            </div>
-          )}
-        </nav>
-        <MobileBottomNav />
-      </>
-    );
-  }
-
-  /* ════════════════════════════════════════════════════════
-     ALL OTHER PAGES → frosted glass header
-     ════════════════════════════════════════════════════════ */
-  return (
-    <>
-      <header className="fixed inset-x-0 top-0 z-50 px-3 pt-3 md:px-6">
-        <div className="relative mx-auto max-w-7xl">
-          {/* ---------- floating pill ---------- */}
-          <div
-            className={`rounded-[28px] border border-white/80 bg-white/75 backdrop-blur-xl transition-all duration-300 md:rounded-full ${
-              scrolled
-                ? "shadow-[0_14px_44px_rgba(120,90,80,0.20)]"
-                : "shadow-[0_8px_28px_rgba(120,90,80,0.10)]"
-            }`}
-          >
-            <div
-              className={`flex items-center justify-between gap-3 px-4 transition-all duration-300 md:px-6 ${
-                scrolled ? "h-14 md:h-[58px]" : "h-16 md:h-[68px]"
-              }`}
-            >
-              {/* Logo */}
-              <Link to="/" className="flex-shrink-0">
-                {!imgError ? (
-                  <img
-                    src={logo}
-                    alt="Flora & Bloom"
-                    className={`w-auto object-contain transition-all duration-300 ${
-                      scrolled ? "h-9 md:h-10" : "h-10 md:h-12"
-                    }`}
-                    onError={() => setImgError(true)}
-                  />
-                ) : (
-                  <LogoText dark />
-                )}
-              </Link>
-
-              {/* Desktop search + badge */}
-              <div className="mx-2 hidden max-w-xl flex-1 items-center gap-2 md:flex">
-                <div className="relative flex-1" ref={desktopSearchRef}>
-                  <form onSubmit={handleSearch}>
-                    <Search
-                      size={15}
-                      className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-gray-400"
-                    />
-                    <input
-                      value={query}
-                      onChange={(e) => setQuery(e.target.value)}
-                      onFocus={() =>
-                        suggestions.length > 0 && setShowSugg(true)
-                      }
-                      type="text"
-                      placeholder="Search flowers, occasions, gifts…"
-                      className="w-full rounded-full border border-[#efe4db] bg-[#faf6f2]/80 py-2.5 pl-10 pr-4 text-sm text-[#1a1416] transition-all placeholder:text-gray-400 hover:bg-white focus:border-[#c9a87c] focus:outline-none focus:ring-2 focus:ring-[#c9a87c]/15"
-                    />
-                  </form>
-                  {showSugg && (productsLoading || suggestions.length > 0) && (
-                    <SearchDropdown
-                      suggestions={suggestions}
-                      loading={productsLoading}
-                      query={query}
-                      onSelect={handleSuggClick}
-                      onViewAll={handleSearch}
-                    />
-                  )}
-                </div>
-              </div>
-
-              {/* Desktop nav links */}
-              <nav className="hidden items-center gap-1 lg:flex">
-                {shopNavLinks.map(({ label, href }) => {
-                  const active = location.pathname === href;
-                  return (
-                    <Link
-                      key={label}
-                      to={href}
-                      className={`rounded-full px-3.5 py-2 text-sm font-medium tracking-wide transition-all duration-300 ${
-                        active
-                          ? "bg-[#c9a87c]/15 text-[#a07a45]"
-                          : "text-gray-700 hover:bg-[#c9a87c]/10 hover:text-[#a07a45]"
-                      }`}
-                    >
-                      {label}
-                    </Link>
-                  );
-                })}
-              </nav>
-
-              {/* Icons: Cart/Wishlist/Profile hidden on mobile (bottom nav) */}
-              <div className="flex items-center gap-0.5">
                 <Link
+                  ref={wishlistRef}
                   to="/wishlist"
                   aria-label="Wishlist"
-                  className="relative hidden rounded-full p-2.5 text-gray-700 transition-colors hover:bg-[#c9a87c]/10 hover:text-[#a07a45] md:flex"
+                  className={`relative hidden md:flex p-1 opacity-85 hover:opacity-100 transition-opacity ${
+                    wishPulse ? "fb-wish-pop" : ""
+                  }`}
                 >
-                  <Heart size={19} />
+                  <Heart
+                    size={19}
+                    strokeWidth={1.6}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
                   {wishlistCount > 0 && (
-                    <span className="absolute right-0.5 top-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#c9507a] px-1 text-[9px] font-bold text-white">
+                    <span
+                      key={wishlistCount}
+                      className="fb-badge-bump absolute -top-0.5 -right-1 flex h-3.5 min-w-[14px] items-center justify-center rounded-full px-1 text-[8px] font-semibold"
+                      style={{
+                        background: solid ? "#4a2f3a" : "#fff3e6",
+                        color: solid ? "#fff3e6" : "#4a2f3a",
+                      }}
+                    >
                       {wishlistCount}
-                    </span>
-                  )}
-                </Link>
-
-                <Link
-                  to="/cart"
-                  aria-label="Cart"
-                  className="relative hidden rounded-full p-2.5 text-gray-700 transition-colors hover:bg-[#c9a87c]/10 hover:text-[#a07a45] md:flex"
-                >
-                  <ShoppingBag size={19} />
-                  {cartCount > 0 && (
-                    <span className="absolute right-0.5 top-0.5 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-[#1a1416] px-1 text-[9px] font-bold text-white">
-                      {cartCount}
                     </span>
                   )}
                 </Link>
@@ -540,96 +337,268 @@ const Navbar = () => {
                 <Link
                   to="/profile"
                   aria-label="Profile"
-                  className="ml-1 hidden h-10 w-10 items-center justify-center rounded-full border border-[#efe4db] bg-white text-[#1a1416] transition-all hover:border-[#c9a87c] hover:text-[#a07a45] md:flex"
+                  className="hidden md:flex p-1 opacity-85 hover:opacity-100 transition-opacity"
                 >
-                  <User size={18} />
+                  <User
+                    size={19}
+                    strokeWidth={1.6}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </Link>
+
+                {/* Signature thin outlined Shopping Bag */}
+                <Link
+                  ref={bagRef}
+                  to="/cart"
+                  aria-label="Bag"
+                  className={`relative p-1 opacity-90 hover:opacity-100 transition-opacity ${
+                    bagPulse ? "fb-bag-pop" : ""
+                  }`}
+                >
+                  <svg
+                    viewBox="0 0 28 34"
+                    className="w-[22px] h-[26px] md:w-[24px] md:h-[28px] fill-none stroke-current"
+                    strokeWidth="1.6"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M4.5 11h19l2.2 18.2a2.4 2.4 0 0 1-2.4 2.8H4.7a2.4 2.4 0 0 1-2.4-2.8zM8.5 14V7.8a5.5 5.5 0 0 1 11 0V14" />
+                  </svg>
+                  {cartCount > 0 && (
+                    <span
+                      key={cartCount}
+                      className="fb-badge-bump absolute top-0 -right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full px-1 text-[9px] font-semibold"
+                      style={{
+                        background: solid ? "#4a2f3a" : "#fff3e6",
+                        color: solid ? "#fff3e6" : "#4a2f3a",
+                      }}
+                    >
+                      {cartCount}
+                    </span>
+                  )}
                 </Link>
 
                 <button
-                  className="rounded-full p-2.5 text-gray-700 hover:bg-black/5 lg:hidden"
+                  className="lg:hidden p-1 opacity-90 hover:opacity-100 transition-opacity"
                   onClick={() => setMenuOpen(!menuOpen)}
                   aria-label="Toggle menu"
                 >
-                  {menuOpen ? <X size={21} /> : <Menu size={21} />}
+                  {menuOpen ? (
+                    <X size={21} strokeWidth={1.6} />
+                  ) : (
+                    <Menu size={21} strokeWidth={1.6} />
+                  )}
                 </button>
               </div>
-            </div>
+            ) : (
+              <Link
+                to="/login"
+                className="inline-flex items-center gap-1.5 text-[13px] font-medium tracking-[0.06em] uppercase opacity-90 hover:opacity-100"
+              >
+                <LogIn size={16} strokeWidth={1.6} />
+                <span>Login</span>
+              </Link>
+            )}
+          </div>
+        </div>
+      </header>
 
-            {/* Mobile search */}
-            <div className="px-3 pb-3 md:hidden" ref={mobileSearchRef}>
-              <div className="relative">
-                <form onSubmit={handleSearch}>
-                  <Search
-                    size={14}
-                    className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400"
-                  />
-                  <input
-                    value={query}
-                    onChange={(e) => setQuery(e.target.value)}
-                    onFocus={() => suggestions.length > 0 && setShowSugg(true)}
-                    placeholder="Search flowers…"
-                    className="w-full rounded-full border border-[#efe4db] bg-[#faf6f2]/80 py-2.5 pl-10 pr-4 text-sm text-[#1a1416] placeholder:text-gray-400 focus:border-[#c9a87c] focus:outline-none"
-                  />
-                </form>
-                {showSugg && (productsLoading || suggestions.length > 0) && (
-                  <SearchDropdown
-                    suggestions={suggestions}
-                    loading={productsLoading}
-                    query={query}
-                    onSelect={handleSuggClick}
-                    onViewAll={handleSearch}
-                    compact
-                  />
+      {/* ── Full-Page Animated Mobile Menu ── */}
+      {menuOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Mobile navigation"
+          className="fb-menu-curtain fixed inset-0 z-[60] flex flex-col justify-between overflow-y-auto px-6 pb-8 pt-6 lg:hidden"
+          style={{
+            background: solid
+              ? "rgba(243, 230, 207, 0.98)"
+              : "rgba(42, 25, 33, 0.97)",
+            color: solid ? "#4a2f3a" : "#fff3e6",
+            fontFamily: '"Instrument Sans", sans-serif',
+            backdropFilter: "blur(20px)",
+          }}
+        >
+          {/* Top Bar: Wordmark + Close */}
+          <div className="flex items-center justify-between">
+            <Link
+              to="/"
+              onClick={() => setMenuOpen(false)}
+              style={{
+                fontFamily: "Newsreader, serif",
+                letterSpacing: "-0.02em",
+              }}
+              className="text-[26px] font-medium leading-none"
+            >
+              Flora &amp; Bloom.
+            </Link>
+
+            <button
+              onClick={() => setMenuOpen(false)}
+              aria-label="Close menu"
+              className={`flex h-10 w-10 items-center justify-center rounded-full border transition-all duration-300 active:scale-95 ${
+                solid
+                  ? "border-[#4a2f3a]/20 bg-[#fff3e6]/80 text-[#4a2f3a] hover:bg-[#4a2f3a] hover:text-[#fff3e6]"
+                  : "border-[#fff3e6]/25 bg-[#fff3e6]/10 text-[#fff3e6] hover:bg-[#fff3e6] hover:text-[#4a2f3a]"
+              }`}
+            >
+              <X size={19} strokeWidth={1.6} />
+            </button>
+          </div>
+
+          {/* Search Bar */}
+          <div
+            className="fb-menu-item mt-7"
+            style={{ animationDelay: "0.06s" }}
+            ref={mobileSearchRef}
+          >
+            <div className="relative">
+              <form
+                onSubmit={(e) => {
+                  handleSearch(e);
+                  setMenuOpen(false);
+                }}
+              >
+                <Search
+                  size={16}
+                  strokeWidth={1.6}
+                  className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 opacity-55"
+                />
+                <input
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  onFocus={() => suggestions.length > 0 && setShowSugg(true)}
+                  placeholder="Search flowers, plants, gifts…"
+                  className={`w-full rounded-full border py-3 pl-11 pr-10 text-[14px] transition-colors focus:outline-none ${
+                    solid
+                      ? "border-[#4a2f3a]/15 bg-[#fff3e6]/90 text-[#4a2f3a] placeholder:text-[#4a2f3a]/45 focus:border-[#4a2f3a]/45"
+                      : "border-[#fff3e6]/20 bg-[#fff3e6]/[0.08] text-[#fff3e6] placeholder:text-[#fff3e6]/50 focus:border-[#fff3e6]/55"
+                  }`}
+                />
+                {query && (
+                  <button
+                    type="button"
+                    onClick={() => setQuery("")}
+                    aria-label="Clear search"
+                    className="absolute right-4 top-1/2 -translate-y-1/2 opacity-60 hover:opacity-100"
+                  >
+                    <X size={15} strokeWidth={1.8} />
+                  </button>
                 )}
-              </div>
+              </form>
+
+              {showSugg && (productsLoading || suggestions.length > 0) && (
+                <SearchDropdown
+                  suggestions={suggestions}
+                  loading={productsLoading}
+                  query={query}
+                  onSelect={handleSuggClick}
+                  onViewAll={(e) => {
+                    handleSearch(e);
+                    setMenuOpen(false);
+                  }}
+                  compact
+                />
+              )}
             </div>
           </div>
 
-          {/* ---------- mobile menu: separate floating card ---------- */}
-          {menuOpen && (
-            <div className="absolute inset-x-0 top-full mt-2 space-y-0.5 rounded-3xl border border-white/80 bg-white/90 p-3 shadow-[0_20px_50px_rgba(120,90,80,0.18)] backdrop-blur-xl lg:hidden">
-              {shopNavLinks.map(({ label, href }) => {
+          {/* Staggered Editorial Navigation Links */}
+          <nav className="my-auto py-8" aria-label="Mobile menu links">
+            <div className="divide-y divide-current/[0.1]">
+              {shopNavLinks.map(({ label, href }, idx) => {
                 const active = location.pathname === href;
                 return (
                   <Link
                     key={label}
                     to={href}
                     onClick={() => setMenuOpen(false)}
-                    className={`flex items-center rounded-2xl px-4 py-3 text-sm font-medium transition-colors ${
-                      active
-                        ? "bg-[#c9a87c]/15 text-[#a07a45]"
-                        : "text-gray-700 hover:bg-black/[0.03]"
-                    }`}
+                    style={{ animationDelay: `${0.1 + idx * 0.055}s` }}
+                    className="fb-menu-item group flex items-center justify-between py-4 transition-opacity hover:opacity-100"
                   >
-                    {label}
+                    <div className="flex items-baseline gap-4">
+                      <span
+                        style={{ fontFamily: "Newsreader, serif" }}
+                        className={`text-[13px] italic ${
+                          active ? "text-[#b04a60]" : "opacity-45"
+                        }`}
+                      >
+                        0{idx + 1}
+                      </span>
+                      <span
+                        style={{ fontFamily: "Newsreader, serif" }}
+                        className={`text-[34px] leading-none tracking-[-0.02em] transition-colors sm:text-[40px] ${
+                          active
+                            ? "italic text-[#b04a60]"
+                            : "group-hover:text-[#b04a60]"
+                        }`}
+                      >
+                        {label}
+                      </span>
+                    </div>
+
+                    <span
+                      className={`text-[16px] transition-transform duration-300 group-hover:translate-x-1.5 ${
+                        active ? "text-[#b04a60]" : "opacity-40"
+                      }`}
+                    >
+                      →
+                    </span>
                   </Link>
                 );
               })}
             </div>
-          )}
-        </div>
-      </header>
+          </nav>
 
-      {/* Spacer: floating pill + top gap */}
-      <div className="h-[140px] md:h-[92px]" />
+          {/* Footer Bar: Theme Toggle & CTA */}
+          <div
+            className="fb-menu-item flex items-center justify-between gap-3 border-t pt-5"
+            style={{
+              animationDelay: "0.38s",
+              borderColor: solid
+                ? "rgba(74, 47, 58, 0.12)"
+                : "rgba(255, 243, 230, 0.14)",
+            }}
+          >
+            <button
+              onClick={toggleTheme}
+              aria-label={
+                isDark ? "Switch to light theme" : "Switch to dark theme"
+              }
+              className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-[10.5px] font-medium uppercase tracking-[0.16em] transition-all ${
+                solid
+                  ? "border-[#4a2f3a]/15 bg-[#fff3e6]/80 text-[#4a2f3a] hover:border-[#4a2f3a]/40"
+                  : "border-[#fff3e6]/20 bg-[#fff3e6]/[0.08] text-[#fff3e6] hover:bg-[#fff3e6]/[0.16]"
+              }`}
+            >
+              {isDark ? (
+                <Sun size={13} strokeWidth={1.6} />
+              ) : (
+                <Moon size={13} strokeWidth={1.6} />
+              )}
+              <span>{isDark ? "Light Mode" : "Dark Mode"}</span>
+            </button>
+
+            <Link
+              to="/flowers"
+              onClick={() => setMenuOpen(false)}
+              className={`inline-flex items-center gap-1.5 rounded-full px-5 py-2 text-[10.5px] font-semibold uppercase tracking-[0.18em] transition-all ${
+                solid
+                  ? "bg-[#4a2f3a] text-[#fff3e6] hover:bg-[#b04a60]"
+                  : "bg-[#fff3e6] text-[#4a2f3a] hover:bg-[#f3e6cf]"
+              }`}
+            >
+              Shop Now →
+            </Link>
+          </div>
+        </div>
+      )}
+
       <MobileBottomNav />
     </>
   );
 };
-
-/* ─── Logo text ─── */
-const LogoText = ({ dark }) => (
-  <div className="flex flex-col items-center">
-    <span
-      className={`font-serif-display text-2xl md:text-3xl font-light tracking-[0.2em] leading-none ${dark ? "text-[#1a1a1a]" : "text-white"}`}
-    >
-      Flora
-    </span>
-    <span className="text-[9px] tracking-[0.4em] text-[#c9a87c] uppercase font-medium mt-1">
-      &amp; Bloom
-    </span>
-  </div>
-);
 
 /* ─── Search dropdown ─── */
 const SearchDropdown = ({
@@ -640,7 +609,7 @@ const SearchDropdown = ({
   compact,
   loading,
 }) => (
-  <div className="absolute top-full left-0 right-0 mt-2 bg-white/95 backdrop-blur-xl rounded-2xl shadow-[0_20px_50px_-12px_rgba(0,0,0,0.25)] border border-white/80 ring-1 ring-black/5 overflow-hidden z-50">
+  <div className="absolute top-full left-0 right-0 mt-2 bg-[#fff3e6]/95 text-[#4a2f3a] backdrop-blur-xl rounded-2xl shadow-[0_20px_50px_-12px_rgba(74,47,58,0.22)] border border-[#4a2f3a]/10 overflow-hidden z-50 min-w-[260px]">
     {loading ? (
       <Loader size="sm" className="py-5" />
     ) : (
@@ -650,7 +619,7 @@ const SearchDropdown = ({
           to={`/product/${p.id}`}
           onMouseDown={(event) => event.stopPropagation()}
           onClick={() => onSelect(p)}
-          className="w-full flex items-center gap-3 px-4 py-3 hover:bg-[#fdf8f0]/80 transition-colors text-left border-b border-gray-50 last:border-0"
+          className="w-full flex items-center gap-3 px-4 py-3 hover:bg-[#f3e6cf]/70 transition-colors text-left border-b border-[#4a2f3a]/10 last:border-0"
         >
           <div
             className={`rounded-xl overflow-hidden flex-shrink-0 ${compact ? "w-9 h-9" : "w-10 h-10"}`}
@@ -663,29 +632,29 @@ const SearchDropdown = ({
           </div>
           <div className="flex-1 min-w-0">
             <p
-              className={`font-medium text-gray-800 truncate ${compact ? "text-xs" : "text-sm"}`}
+              className={`font-medium text-[#4a2f3a] truncate ${compact ? "text-xs" : "text-sm"}`}
             >
               {p.name}
             </p>
             <p
-              className={`text-gray-400 ${compact ? "text-[10px]" : "text-xs"}`}
+              className={`text-[#4a2f3a]/60 ${compact ? "text-[10px]" : "text-xs"}`}
             >
               {p.category}
               {!compact && ` · ${p.tag}`}
             </p>
           </div>
           <p
-            className={`font-bold text-[#c9a87c] flex-shrink-0 ${compact ? "text-xs" : "text-sm"}`}
+            className={`font-semibold text-[#b04a60] flex-shrink-0 ${compact ? "text-xs" : "text-sm"}`}
           >
             ₹{p.price.toLocaleString()}
           </p>
         </Link>
       ))
     )}
-    <div className="px-4 py-2.5 bg-gray-50/80 border-t border-gray-100">
+    <div className="px-4 py-2.5 bg-[#f3e6cf]/60 border-t border-[#4a2f3a]/10">
       <button
         onClick={onViewAll}
-        className="text-xs text-[#c9a87c] font-semibold hover:underline"
+        className="text-xs text-[#b04a60] font-semibold hover:underline"
       >
         View all results for &quot;{query}&quot; →
       </button>

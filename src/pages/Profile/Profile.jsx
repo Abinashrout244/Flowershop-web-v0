@@ -9,8 +9,6 @@ import {
   LogOut,
   Star,
 } from "lucide-react";
-import NavHeader from "../../components/layout/Navbar/Navbar";
-import FlowerFooter from "../../components/layout/Footer/Footer";
 import { useDispatch, useSelector } from "react-redux";
 import { logout, updatePhone } from "../../features/user/authSlice";
 import { logoutUser } from "../../controllers/authController";
@@ -58,7 +56,6 @@ const ProfilePage = () => {
 
   return (
     <div className="min-h-screen bg-[#faf9f7]">
-      <NavHeader />
 
       {/* Page hero */}
       <div className="bg-gradient-to-r from-[#f8f3ec] to-[#fdf8f0] border-b border-[#ede3d4]">
@@ -340,8 +337,6 @@ const ProfilePage = () => {
           </div>
         </div>
       </div>
-
-      <FlowerFooter />
     </div>
   );
 };

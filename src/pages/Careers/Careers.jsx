@@ -1,7 +1,5 @@
 import { Link } from "react-router-dom";
 import { ChevronRight, Briefcase, HeartHandshake, Sparkles } from "lucide-react";
-import NavHeader from "../../components/layout/Navbar/Navbar";
-import FlowerFooter from "../../components/layout/Footer/Footer";
 
 const roles = [
   "Senior Floral Designer",
@@ -11,7 +9,6 @@ const roles = [
 
 const CareersPage = () => (
   <div className="min-h-screen bg-[#faf9f7]">
-    <NavHeader />
     <div className="mx-auto max-w-7xl px-4 py-4">
       <div className="flex items-center gap-2 text-xs text-gray-400">
         <Link to="/" className="hover:text-[#c9a87c]">Home</Link>
@@ -53,7 +50,6 @@ const CareersPage = () => (
         </ul>
       </section>
     </main>
-    <FlowerFooter />
   </div>
 );
 

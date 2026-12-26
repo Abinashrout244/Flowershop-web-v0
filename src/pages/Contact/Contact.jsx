@@ -11,8 +11,6 @@ import {
   ArrowRight,
   CheckCircle,
 } from "lucide-react";
-import NavHeader from "../../components/layout/Navbar/Navbar";
-import FlowerFooter from "../../components/layout/Footer/Footer";
 
 const supportItems = [
   {
@@ -67,7 +65,6 @@ const ContactPage = () => {
 
   return (
     <div className="min-h-screen bg-[#faf9f7]">
-      <NavHeader />
 
       {/* Breadcrumb */}
       <div className="mx-auto max-w-7xl px-4 py-4">
@@ -397,8 +394,6 @@ const ContactPage = () => {
           </div>
         </div>
       </main>
-
-      <FlowerFooter />
     </div>
   );
 };

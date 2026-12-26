@@ -1,8 +1,6 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { ChevronRight } from "lucide-react";
-import NavHeader from "../../components/layout/Navbar/Navbar";
-import FlowerFooter from "../../components/layout/Footer/Footer";
 import Sidebar from "../../components/faq/Sidebar/Sidebar";
 import FAQContent from "../../components/faq/FAQList/FAQList";
 import {
@@ -33,7 +31,6 @@ const FAQPage = () => {
 
   return (
     <div className="min-h-screen bg-[#faf9f7]">
-      <NavHeader />
 
       <div className="mx-auto max-w-7xl px-4 py-4">
         <div className="flex items-center gap-2 text-xs text-gray-400">
@@ -74,8 +71,6 @@ const FAQPage = () => {
           />
         </div>
       </main>
-
-      <FlowerFooter />
     </div>
   );
 };

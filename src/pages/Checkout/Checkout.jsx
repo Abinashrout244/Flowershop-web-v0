@@ -8,7 +8,6 @@ import {
   selectPromo,
   clearCart,
 } from "../../features/cart/cartSlice";
-import NavHeader from "../../components/layout/Navbar/Navbar";
 import CheckoutHeader from "./CheckoutHeader";
 import CheckoutStepper from "./CheckoutStepper";
 import ShippingSection from "./ShippingSection";
@@ -261,7 +260,6 @@ const CheckoutPage = () => {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-[#faf9f7] via-[#fcfbf9] to-[#f5f3f0] text-gray-800 font-sans selection:bg-[#c9a87c]/20">
-      <NavHeader />
 
       <main className="max-w-6xl mx-auto px-4 pt-8 pb-24">
         <CheckoutHeader />

@@ -1,100 +1,167 @@
+import { useEffect, useRef } from "react";
+
+const SUNFLOWER_URL =
+  "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261223_064053_f629d2e0-9eb5-4076-8485-8118281f1414.png&w=1100&q=85";
+
+const PETALS_URL =
+  "https://images.higgs.ai/?default=1&output=webp&url=https%3A%2F%2Fd8j0ntlcm91z4.cloudfront.net%2Fuser_38xzZboKViGWJOttwIXH07lWA1P%2Fhf_20261223_064051_54b177d1-366b-41a8-ba7b-2d6ddfffe44f.png&w=1600&q=85";
+
+const PETAL_RING = Array.from({ length: 12 }, (_, i) => ({
+  angle: (i / 12) * Math.PI * 2,
+  radius: 175 + (i % 3) * 32,
+  y: -140 + (i % 5) * 62,
+  size: 26 + (i % 3) * 10,
+  cell: 10, // golden sunflower petal cell
+  speed: 0.4 + (i % 3) * 0.15,
+}));
+
 export function SignupArt() {
+  const stageRef = useRef(null);
+  const bouquetRef = useRef(null);
+  const sheenRef = useRef(null);
+  const petalRefs = useRef([]);
+
+  useEffect(() => {
+    let rafId = 0;
+    const rot = { x: 4, y: 0, vx: 0, vy: 0.22 };
+    let dragging = false;
+    let lastX = 0;
+    let lastY = 0;
+    let time = 0;
+
+    const tick = () => {
+      time += 0.016;
+      if (!dragging) {
+        rot.y += 0.22 + rot.vy;
+        rot.vy *= 0.92;
+        rot.x += rot.vx;
+        rot.vx *= 0.92;
+        rot.x = Math.max(-22, Math.min(22, rot.x));
+      }
+
+      if (bouquetRef.current) {
+        const floatY = Math.sin(time * 1.4) * 8;
+        bouquetRef.current.style.transform = `translate3d(0, ${floatY}px, 0) rotateX(${rot.x}deg) rotateY(${rot.y}deg)`;
+      }
+
+      if (sheenRef.current) {
+        const lx = 50 + Math.sin((rot.y * Math.PI) / 180) * 35;
+        const ly = 40 - rot.x * 1.2;
+        sheenRef.current.style.background = `radial-gradient(circle at ${lx}% ${ly}%, rgba(255,224,140,0.24), transparent 58%)`;
+      }
+
+      petalRefs.current.forEach((el, i) => {
+        if (!el) return;
+        const p = PETAL_RING[i];
+        const a = p.angle + (rot.y * Math.PI) / 180 + time * 0.25 * p.speed;
+        const x = Math.sin(a) * p.radius;
+        const z = Math.cos(a) * p.radius;
+        const y = p.y + Math.sin(time * 1.2 + i) * 14;
+        const scale = 0.65 + ((z + 240) / 480) * 0.65;
+        el.style.transform = `translate3d(${x}px, ${y}px, ${z}px) rotateZ(${a * 40}deg) scale(${scale})`;
+        el.style.opacity = z < -40 ? "0.45" : "0.95";
+        el.style.zIndex = z < 0 ? "1" : "10";
+      });
+
+      rafId = requestAnimationFrame(tick);
+    };
+
+    const onDown = (e) => {
+      dragging = true;
+      lastX = e.clientX;
+      lastY = e.clientY;
+    };
+    const onMove = (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - lastX;
+      const dy = e.clientY - lastY;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      rot.y += dx * 0.55;
+      rot.x = Math.max(-22, Math.min(22, rot.x - dy * 0.35));
+      rot.vy = dx * 0.14;
+      rot.vx = -dy * 0.06;
+    };
+    const onUp = () => {
+      dragging = false;
+    };
+
+    const stage = stageRef.current;
+    stage.addEventListener("pointerdown", onDown);
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+    tick();
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      stage.removeEventListener("pointerdown", onDown);
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+    };
+  }, []);
+
   return (
-    <svg
-      viewBox="0 0 400 700"
-      preserveAspectRatio="xMidYMid slice"
-      className="absolute inset-0 h-full w-full"
-      aria-hidden="true"
+    <div
+      ref={stageRef}
+      style={{ perspective: "1100px" }}
+      className="relative flex h-full w-full cursor-grab items-center justify-center overflow-hidden select-none active:cursor-grabbing"
     >
-      {/* tiny dots in the background */}
-      <g className="fill-white/20">
-        <circle cx="120" cy="190" r="2" />
-        <circle cx="250" cy="200" r="2.5" />
-        <circle cx="40" cy="400" r="1.5" />
-        <circle cx="365" cy="420" r="2" />
-        <circle cx="300" cy="260" r="1.5" />
-      </g>
+      <div
+        ref={sheenRef}
+        className="pointer-events-none absolute inset-0 z-0"
+      />
 
-      {/* long leaves at the bottom */}
-      <g
-        strokeWidth="1.2"
-        className="fill-emerald-300/20 stroke-emerald-300/50"
+      <div
+        ref={bouquetRef}
+        style={{ transformStyle: "preserve-3d" }}
+        className="relative z-[5] flex items-center justify-center"
       >
-        <path d="M190 700 C140 640 120 580 135 520 C170 570 190 630 190 700 Z" />
-        <path d="M212 700 C262 650 280 590 268 540 C235 585 214 640 212 700 Z" />
-      </g>
+        <div
+          style={{ transform: "translateZ(-42px) scale(0.95)" }}
+          className="pointer-events-none absolute inset-0 rounded-full bg-black/35 blur-2xl"
+        />
 
-      {/* stems */}
-      <g
-        fill="none"
-        strokeWidth="2"
-        strokeLinecap="round"
-        className="stroke-emerald-400/50"
+        <img
+          src={SUNFLOWER_URL}
+          alt=""
+          draggable="false"
+          style={{ transform: "translateZ(-12px) scale(0.985)" }}
+          className="pointer-events-none absolute w-[260px] max-w-[68vw] opacity-40 brightness-75 sm:w-[320px] lg:w-[360px]"
+        />
+
+        <img
+          src={SUNFLOWER_URL}
+          alt="Real crochet sunflower bouquet"
+          draggable="false"
+          style={{ transform: "translateZ(12px)" }}
+          className="pointer-events-none relative w-[260px] max-w-[68vw] drop-shadow-[0_28px_45px_rgba(0,0,0,0.45)] sm:w-[320px] lg:w-[360px]"
+        />
+      </div>
+
+      {/* Orbiting real golden sunflower petals */}
+      <div
+        style={{ transformStyle: "preserve-3d" }}
+        className="pointer-events-none absolute inset-0 flex items-center justify-center"
       >
-        <path d="M200 700 C204 600 196 480 200 378" />
-        <path d="M185 700 C160 640 110 590 105 496" />
-        <path d="M215 700 C250 650 292 580 295 477" />
-      </g>
+        {PETAL_RING.map((p, i) => (
+          <div
+            key={i}
+            ref={(el) => (petalRefs.current[i] = el)}
+            className="absolute overflow-hidden"
+            style={{
+              width: p.size,
+              height: p.size,
+              backgroundImage: `url(${PETALS_URL})`,
+              backgroundSize: "400% 300%",
+              backgroundPosition: `${(p.cell % 4) * 33.33}% ${Math.floor(p.cell / 4) * 50}%`,
+            }}
+          />
+        ))}
+      </div>
 
-      {/* daisies */}
-      <use
-        href="#daisy"
-        x="30"
-        y="175"
-        width="80"
-        height="80"
-        className="text-stone-50/80"
-      />
-      <use
-        href="#daisy"
-        x="305"
-        y="170"
-        width="90"
-        height="90"
-        className="text-amber-100/80"
-      />
-      <use
-        href="#daisy"
-        x="330"
-        y="285"
-        width="50"
-        height="50"
-        className="text-stone-50/70"
-      />
-      <use
-        href="#daisy"
-        x="55"
-        y="300"
-        width="55"
-        height="55"
-        className="text-amber-100/70"
-      />
-
-      {/* tulips: center is the biggest */}
-      <use
-        href="#tulip"
-        x="60"
-        y="400"
-        width="90"
-        height="105"
-        className="text-amber-100"
-      />
-      <use
-        href="#tulip"
-        x="245"
-        y="370"
-        width="100"
-        height="117"
-        className="text-pink-200"
-      />
-      <use
-        href="#tulip"
-        x="140"
-        y="250"
-        width="120"
-        height="140"
-        className="text-rose-200"
-      />
-    </svg>
+      <span className="pointer-events-none absolute right-5 top-5 z-20 rounded-full border border-white/15 bg-black/25 px-3 py-1 text-[10px] font-medium uppercase tracking-[0.16em] text-white/80 backdrop-blur-md">
+        Drag to rotate 3D
+      </span>
+    </div>
   );
 }

@@ -1,12 +1,15 @@
 import { Provider } from "react-redux";
 import store from "../../store/store";
 import { ThemeProvider } from "../../contexts/ThemeContext";
+import { CartFlyProvider } from "../../contexts/CartFlyContext";
 
 const AppProviders = ({ children }) => {
   return (
-    <Provider store={store}>
-      <ThemeProvider>{children}</ThemeProvider>
-    </Provider>
+    <CartFlyProvider>
+      <Provider store={store}>
+        <ThemeProvider>{children}</ThemeProvider>
+      </Provider>
+    </CartFlyProvider>
   );
 };
 

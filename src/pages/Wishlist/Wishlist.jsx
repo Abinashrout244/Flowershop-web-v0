@@ -3,23 +3,40 @@ import { Link, useNavigate } from "react-router-dom";
 import { Heart, ShoppingBag, Trash2, ChevronRight } from "lucide-react";
 import { selectWishlist, removeFromWishlist } from "../../features/user/wishlistSlice";
 import { addToCart } from "../../features/cart/cartSlice";
-import NavHeader from "../../components/layout/Navbar/Navbar";
-import FlowerFooter from "../../components/layout/Footer/Footer";
+import { useCartFly } from "../../contexts/CartFlyContext";
 
 const WishlistPage = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const items = useSelector(selectWishlist);
+  const { flyToCart } = useCartFly() || {};
 
-  const handleMoveToCart = (item) => {
-    dispatch(addToCart({ ...item, key: `${item.id}_Default`, size: "Medium", qty: 1 }));
-    dispatch(removeFromWishlist(item.id));
-    navigate("/cart");
+  const handleMoveToCart = (event, item) => {
+    const dispatchAdd = () => {
+      dispatch(
+        addToCart({
+          ...item,
+          key: `${item.id}_Default`,
+          size: "Medium",
+          qty: 1,
+        }),
+      );
+      dispatch(removeFromWishlist(item.id));
+      navigate("/cart");
+    };
+    if (flyToCart) {
+      flyToCart({
+        image: item.image,
+        sourceEl: event.currentTarget,
+        onComplete: dispatchAdd,
+      });
+    } else {
+      dispatchAdd();
+    }
   };
 
   return (
     <div className="min-h-screen bg-[#faf9f7]">
-      <NavHeader />
 
       {/* Breadcrumb */}
       <div className="max-w-7xl mx-auto px-4 py-3">
@@ -101,7 +118,7 @@ const WishlistPage = () => {
                       ₹{item.price?.toLocaleString()}
                     </p>
                     <button
-                      onClick={() => handleMoveToCart(item)}
+                      onClick={(event) => handleMoveToCart(event, item)}
                       className="w-full flex items-center justify-center gap-2 py-2.5 bg-[#c9a87c] text-white text-xs font-bold tracking-wide rounded-full hover:bg-[#b8966b] transition-colors"
                     >
                       <ShoppingBag size={13} /> Move to Cart
@@ -122,7 +139,6 @@ const WishlistPage = () => {
           </>
         )}
       </div>
-      <FlowerFooter />
     </div>
   );
 };

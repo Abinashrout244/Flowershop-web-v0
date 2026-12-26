@@ -11,19 +11,19 @@ import {
   ArrowRight,
 } from "lucide-react";
 import { addToCart } from "../../features/cart/cartSlice";
+import { useCartFly } from "../../contexts/CartFlyContext";
 import {
   toggleWishlist,
   selectIsWishlisted,
 } from "../../features/user/wishlistSlice";
 import { useProductsController } from "../../controllers/useProductsController";
-import NavHeader from "../../components/layout/Navbar/Navbar";
-import FlowerFooter from "../../components/layout/Footer/Footer";
 import Loader from "../../components/ui/Loader/Loader";
 
 
 /* ── Gift Card ── */
 const GiftCard = ({ product }) => {
   const dispatch = useDispatch();
+  const { flyToCart, flyToWishlist } = useCartFly() || {};
   const navigate = useNavigate();
   const isWished = useSelector(selectIsWishlisted(product.id));
   const [added, setAdded] = useState(false);
@@ -33,31 +33,46 @@ const GiftCard = ({ product }) => {
 
   const handleAdd = (e) => {
     e.stopPropagation();
-    dispatch(
-      addToCart({
+    const dispatchAdd = () => {
+      dispatch(addToCart({
         id: product.id,
         name: product.name,
         price: product.price,
         image: product.images[0],
         size: product.sizes[0]?.label || "Standard",
         qty: 1,
-      }),
-    );
-    setAdded(true);
-    setTimeout(() => setAdded(false), 2000);
+      }));
+      setAdded(true);
+      setTimeout(() => setAdded(false), 2000);
+    };
+    if (flyToCart) {
+      flyToCart({
+        image: product.images?.[0],
+        sourceEl: e.currentTarget,
+        onComplete: dispatchAdd,
+      });
+    } else {
+      dispatchAdd();
+    }
   };
 
   const handleWish = (e) => {
     e.stopPropagation();
-    dispatch(
-      toggleWishlist({
+    const payload = {
         id: product.id,
         name: product.name,
         price: product.price,
         image: product.images[0],
         category: product.category,
-      }),
-    );
+    };
+    if (!isWished && flyToWishlist) {
+      flyToWishlist({
+        sourceEl: e.currentTarget,
+        onComplete: () => dispatch(toggleWishlist(payload)),
+      });
+    } else {
+      dispatch(toggleWishlist(payload));
+    }
   };
 
   return (
@@ -169,7 +184,6 @@ const GiftsPage = () => {
   const gifts = products.filter((p) => p.category === "Gifts");
   return (
   <div className="min-h-screen bg-[#faf9f7]">
-    <NavHeader />
 
     {/* Breadcrumb */}
     <div className="mx-auto max-w-7xl px-4 py-4">
@@ -288,8 +302,6 @@ const GiftsPage = () => {
         </div>
       )}
     </main>
-
-    <FlowerFooter />
   </div>
   );
 };

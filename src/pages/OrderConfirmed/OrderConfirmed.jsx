@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { CheckCircle, Package, Truck, MapPin } from "lucide-react";
-import NavHeader from "../../components/layout/Navbar/Navbar";
 
 const OrderConfirmedPage = () => {
   const [order, setOrder] = useState(null);
@@ -16,7 +15,6 @@ const OrderConfirmedPage = () => {
 
   return (
     <div className="min-h-screen bg-[#faf9f7]">
-      <NavHeader />
 
       <div className="max-w-2xl mx-auto px-4 py-16 text-center">
         {/* Animated checkmark */}

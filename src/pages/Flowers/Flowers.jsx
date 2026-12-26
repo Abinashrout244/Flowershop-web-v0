@@ -11,8 +11,6 @@ import {
   flowerCategories as categories,
   getProductsByCategory,
 } from "../../models/productModel";
-import NavHeader from "../../components/layout/Navbar/Navbar";
-import FlowerFooter from "../../components/layout/Footer/Footer";
 import { useProductsController } from "../../controllers/useProductsController";
 import ProductCard from "./ProductCard";
 import HeroBanner from "./HeroBanner";
@@ -44,8 +42,6 @@ const FlowersPage = () => {
 
   return (
     <div className="min-h-screen bg-[#faf9f7]">
-      <NavHeader />
-
       {/* ── Breadcrumb ── */}
       <div className="mx-auto max-w-7xl px-4 py-4">
         <div className="flex items-center gap-2 text-xs text-gray-400">
@@ -166,15 +162,13 @@ const FlowersPage = () => {
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4 md:gap-5">
+          <div className="grid grid-cols-2 gap-4 md:grid-cols-4 lg:grid-cols-5 md:gap-5">
             {sorted.map((p) => (
               <ProductCard key={p.id} product={p} />
             ))}
           </div>
         )}
       </main>
-
-      <FlowerFooter />
     </div>
   );
 };
