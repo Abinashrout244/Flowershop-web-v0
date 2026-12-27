@@ -164,10 +164,6 @@ export function LoginArt() {
           />
         ))}
       </div>
-
-      <span className="pointer-events-none absolute right-5 top-5 z-20 rounded-full border border-white/15 bg-black/25 px-3 py-1 text-[10px] font-medium uppercase tracking-[0.16em] text-white/80 backdrop-blur-md">
-        Drag to rotate 3D
-      </span>
     </div>
   );
 }

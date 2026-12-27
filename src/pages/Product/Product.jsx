@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useParams, useNavigate, Link } from "react-router-dom";
+import { useParams, useNavigate, Link, useLocation } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import {
   Heart,
@@ -210,6 +210,7 @@ const ProductDetailPage = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const dispatch = useDispatch();
+  const location = useLocation();
   const { flyToCart, flyToWishlist } = useCartFly() || {};
   const { products, loading } = useProductsController();
   const product = products.find((item) => item.id === Number(id));
@@ -219,6 +220,13 @@ const ProductDetailPage = () => {
   const [addedAnim, setAddedAnim] = useState(false);
   const [openSection, setOpenSection] = useState("desc");
   const isWished = useSelector(selectIsWishlisted(product?.id));
+
+  const breadcrumbName = location.state?.breadcrumbName || "Shop";
+  const breadcrumbPath = location.state?.breadcrumbPath || "/shop";
+  console.log("Location:", location);
+  console.log("Breadcrumb State:", location.state);
+  console.log("Breadcrumb Name:", location.state?.breadcrumbName);
+  console.log("Breadcrumb Path:", location.state?.breadcrumbPath);
 
   if (loading) {
     return <Loader fullScreen />;
@@ -349,10 +357,10 @@ const ProductDetailPage = () => {
           </Link>
           <ChevronRight size={11} strokeWidth={1.6} />
           <Link
-            to="/flowers"
+            to={breadcrumbPath}
             className="transition-colors hover:text-[#4a2f3a]"
           >
-            Flowers
+            {breadcrumbName}
           </Link>
           <ChevronRight size={11} strokeWidth={1.6} />
           <span className="truncate max-w-[220px] font-medium text-[#4a2f3a]">

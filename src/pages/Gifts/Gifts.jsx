@@ -19,9 +19,8 @@ import {
 import { useProductsController } from "../../controllers/useProductsController";
 import Loader from "../../components/ui/Loader/Loader";
 
-
 /* ── Gift Card ── */
-const GiftCard = ({ product }) => {
+const GiftCard = ({ product, breadcrumbPath, breadcrumbName }) => {
   const dispatch = useDispatch();
   const { flyToCart, flyToWishlist } = useCartFly() || {};
   const navigate = useNavigate();
@@ -34,14 +33,16 @@ const GiftCard = ({ product }) => {
   const handleAdd = (e) => {
     e.stopPropagation();
     const dispatchAdd = () => {
-      dispatch(addToCart({
-        id: product.id,
-        name: product.name,
-        price: product.price,
-        image: product.images[0],
-        size: product.sizes[0]?.label || "Standard",
-        qty: 1,
-      }));
+      dispatch(
+        addToCart({
+          id: product.id,
+          name: product.name,
+          price: product.price,
+          image: product.images[0],
+          size: product.sizes[0]?.label || "Standard",
+          qty: 1,
+        }),
+      );
       setAdded(true);
       setTimeout(() => setAdded(false), 2000);
     };
@@ -59,11 +60,11 @@ const GiftCard = ({ product }) => {
   const handleWish = (e) => {
     e.stopPropagation();
     const payload = {
-        id: product.id,
-        name: product.name,
-        price: product.price,
-        image: product.images[0],
-        category: product.category,
+      id: product.id,
+      name: product.name,
+      price: product.price,
+      image: product.images[0],
+      category: product.category,
     };
     if (!isWished && flyToWishlist) {
       flyToWishlist({
@@ -77,7 +78,14 @@ const GiftCard = ({ product }) => {
 
   return (
     <div
-      onClick={() => navigate(`/product/${product.id}`)}
+      onClick={() =>
+        navigate(`/product/${product.id}`, {
+          state: {
+            breadcrumbName,
+            breadcrumbPath,
+          },
+        })
+      }
       className="group relative flex cursor-pointer flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl"
     >
       {/* Image */}
@@ -182,127 +190,133 @@ const GiftCard = ({ product }) => {
 const GiftsPage = () => {
   const { products, loading, error } = useProductsController();
   const gifts = products.filter((p) => p.category === "Gifts");
+  const breadcrumbPath = "/gifts";
+  const breadcrumbName = "Gifts";
   return (
-  <div className="min-h-screen bg-[#faf9f7]">
-
-    {/* Breadcrumb */}
-    <div className="mx-auto max-w-7xl px-4 py-4">
-      <div className="flex items-center gap-2 text-xs text-gray-400">
-        <Link to="/" className="transition-colors hover:text-[#c9a87c]">
-          Home
-        </Link>
-        <ChevronRight size={12} />
-        <span className="font-medium text-gray-600">Gift Hampers</span>
-      </div>
-    </div>
-
-    {/* ── Hero Banner ── */}
-    <section className="relative mx-4 mb-10 overflow-hidden rounded-3xl md:mx-8 lg:mx-auto lg:max-w-7xl">
-      {/* Background image */}
-      <img
-        src="https://images.unsplash.com/photo-1471899236350-e3016bf1e69e?q=80&w=1171&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"
-        alt="Gift Hampers"
-        className="h-64 w-full object-cover md:h-80 lg:h-[420px]"
-      />
-
-      {/* Overlays */}
-      <div className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/40 to-black/10" />
-
-      {/* Decorative blobs */}
-      <div className="pointer-events-none absolute -right-20 -top-20 h-72 w-72 rounded-full bg-[#c9a87c] opacity-20 blur-3xl" />
-      <div className="pointer-events-none absolute -bottom-12 left-1/3 h-56 w-56 rounded-full bg-rose-400 opacity-10 blur-2xl" />
-
-      {/* Content — left-aligned */}
-      <div className="absolute inset-0 flex flex-col items-start justify-center px-8 md:px-14">
-        {/* Label pill */}
-        <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-[#c9a87c]/40 bg-[#c9a87c]/15 px-4 py-1.5 backdrop-blur-sm">
-          <Sparkles size={11} className="text-[#c9a87c]" />
-          <span className="text-[10px] font-bold uppercase tracking-[0.3em] text-[#c9a87c]">
-            Signature Gift Atelier
-          </span>
+    <div className="min-h-screen bg-[#faf9f7]">
+      {/* Breadcrumb */}
+      <div className="mx-auto max-w-7xl px-4 py-4">
+        <div className="flex items-center gap-2 text-xs text-gray-400">
+          <Link to="/" className="transition-colors hover:text-[#c9a87c]">
+            Home
+          </Link>
+          <ChevronRight size={12} />
+          <span className="font-medium text-gray-600">Gift Hampers</span>
         </div>
-
-        <h1 className="font-serif text-4xl font-light leading-tight text-white md:text-5xl lg:text-6xl">
-          Luxury <span className="italic text-[#c9a87c]">Gift</span>
-          <br className="hidden sm:block" /> Hampers
-        </h1>
-
-        <p className="mt-3 max-w-md text-sm leading-relaxed text-white/70 md:text-base">
-          From intimate celebrations to grand gestures — curated gift sets for
-          every special occasion.
-        </p>
-
-        {/* Stats row */}
-        <div className="mt-6 flex flex-wrap gap-6">
-          {[
-            { val: `${gifts.length}+`, label: "Gift Sets" },
-            { val: "Same Day", label: "Delivery" },
-            { val: "Free", label: "Gift Wrap" },
-          ].map((s) => (
-            <div key={s.label}>
-              <p className="font-serif text-xl font-light text-[#c9a87c]">
-                {s.val}
-              </p>
-              <p className="text-[10px] uppercase tracking-wider text-white/60">
-                {s.label}
-              </p>
-            </div>
-          ))}
-        </div>
-
-        {/* CTA */}
-        <button className="mt-7 flex items-center gap-2 rounded-full bg-white px-7 py-3 text-xs font-bold uppercase tracking-widest text-gray-900 shadow-lg transition-all duration-300 hover:bg-[#c9a87c] hover:text-white">
-          Get a Free Quote
-          <ArrowRight size={13} />
-        </button>
-      </div>
-    </section>
-
-    {/* ── Products ── */}
-    <main className="mx-auto max-w-7xl px-4 pb-20">
-      {/* Section header */}
-      <div className="mb-7 flex items-end justify-between">
-        <div>
-          <p className="mb-1 text-xs font-semibold uppercase tracking-[0.25em] text-[#c9a87c]">
-            Our Collection
-          </p>
-          <h2 className="font-serif text-2xl font-light text-gray-900 md:text-3xl">
-            Curated Gift Sets
-          </h2>
-        </div>
-        <p className="hidden text-xs text-gray-400 sm:block">
-          {gifts.length} items
-        </p>
       </div>
 
-      {/* Grid */}
-      {loading ? (
-        <Loader />
-      ) : error ? (
-        <p className="py-16 text-center text-sm text-red-500">
-          Gifts could not be loaded. Please try again.
-        </p>
-      ) : gifts.length > 0 ? (
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-          {gifts.map((p) => (
-            <GiftCard key={p.id} product={p} />
-          ))}
-        </div>
-      ) : (
-        <div className="flex flex-col items-center justify-center py-24 text-center">
-          <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-[#f7f1e8]">
-            <Gift size={28} className="text-[#c9a87c]" />
+      {/* ── Hero Banner ── */}
+      <section className="relative mx-4 mb-10 overflow-hidden rounded-3xl md:mx-8 lg:mx-auto lg:max-w-7xl">
+        {/* Background image */}
+        <img
+          src="https://images.unsplash.com/photo-1471899236350-e3016bf1e69e?q=80&w=1171&auto=format&fit=crop&ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D"
+          alt="Gift Hampers"
+          className="h-64 w-full object-cover md:h-80 lg:h-[420px]"
+        />
+
+        {/* Overlays */}
+        <div className="absolute inset-0 bg-gradient-to-r from-black/70 via-black/40 to-black/10" />
+
+        {/* Decorative blobs */}
+        <div className="pointer-events-none absolute -right-20 -top-20 h-72 w-72 rounded-full bg-[#c9a87c] opacity-20 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-12 left-1/3 h-56 w-56 rounded-full bg-rose-400 opacity-10 blur-2xl" />
+
+        {/* Content — left-aligned */}
+        <div className="absolute inset-0 flex flex-col items-start justify-center px-8 md:px-14">
+          {/* Label pill */}
+          <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-[#c9a87c]/40 bg-[#c9a87c]/15 px-4 py-1.5 backdrop-blur-sm">
+            <Sparkles size={11} className="text-[#c9a87c]" />
+            <span className="text-[10px] font-bold uppercase tracking-[0.3em] text-[#c9a87c]">
+              Signature Gift Atelier
+            </span>
           </div>
-          <h3 className="text-lg font-semibold text-gray-800">
-            No gifts found
-          </h3>
-          <p className="mt-1 text-sm text-gray-500">
-            Check back soon for our curated collection.
+
+          <h1 className="font-serif text-4xl font-light leading-tight text-white md:text-5xl lg:text-6xl">
+            Luxury <span className="italic text-[#c9a87c]">Gift</span>
+            <br className="hidden sm:block" /> Hampers
+          </h1>
+
+          <p className="mt-3 max-w-md text-sm leading-relaxed text-white/70 md:text-base">
+            From intimate celebrations to grand gestures — curated gift sets for
+            every special occasion.
+          </p>
+
+          {/* Stats row */}
+          <div className="mt-6 flex flex-wrap gap-6">
+            {[
+              { val: `${gifts.length}+`, label: "Gift Sets" },
+              { val: "Same Day", label: "Delivery" },
+              { val: "Free", label: "Gift Wrap" },
+            ].map((s) => (
+              <div key={s.label}>
+                <p className="font-serif text-xl font-light text-[#c9a87c]">
+                  {s.val}
+                </p>
+                <p className="text-[10px] uppercase tracking-wider text-white/60">
+                  {s.label}
+                </p>
+              </div>
+            ))}
+          </div>
+
+          {/* CTA */}
+          <button className="mt-7 flex items-center gap-2 rounded-full bg-white px-7 py-3 text-xs font-bold uppercase tracking-widest text-gray-900 shadow-lg transition-all duration-300 hover:bg-[#c9a87c] hover:text-white">
+            Get a Free Quote
+            <ArrowRight size={13} />
+          </button>
+        </div>
+      </section>
+
+      {/* ── Products ── */}
+      <main className="mx-auto max-w-7xl px-4 pb-20">
+        {/* Section header */}
+        <div className="mb-7 flex items-end justify-between">
+          <div>
+            <p className="mb-1 text-xs font-semibold uppercase tracking-[0.25em] text-[#c9a87c]">
+              Our Collection
+            </p>
+            <h2 className="font-serif text-2xl font-light text-gray-900 md:text-3xl">
+              Curated Gift Sets
+            </h2>
+          </div>
+          <p className="hidden text-xs text-gray-400 sm:block">
+            {gifts.length} items
           </p>
         </div>
-      )}
-    </main>
-  </div>
+
+        {/* Grid */}
+        {loading ? (
+          <Loader />
+        ) : error ? (
+          <p className="py-16 text-center text-sm text-red-500">
+            Gifts could not be loaded. Please try again.
+          </p>
+        ) : gifts.length > 0 ? (
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {gifts.map((p) => (
+              <GiftCard
+                key={p.id}
+                product={p}
+                breadcrumbName={breadcrumbName}
+                breadcrumbPath={breadcrumbPath}
+              />
+            ))}
+          </div>
+        ) : (
+          <div className="flex flex-col items-center justify-center py-24 text-center">
+            <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-[#f7f1e8]">
+              <Gift size={28} className="text-[#c9a87c]" />
+            </div>
+            <h3 className="text-lg font-semibold text-gray-800">
+              No gifts found
+            </h3>
+            <p className="mt-1 text-sm text-gray-500">
+              Check back soon for our curated collection.
+            </p>
+          </div>
+        )}
+      </main>
+    </div>
   );
 };
 

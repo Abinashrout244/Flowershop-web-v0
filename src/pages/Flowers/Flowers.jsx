@@ -39,6 +39,8 @@ const FlowersPage = () => {
   });
 
   const currentSort = sortOptions.find((s) => s.value === sort);
+  const breadcrumbName = "Flowers";
+  const breadcrumbPath = "/flowers";
 
   return (
     <div className="min-h-screen bg-[#faf9f7]">
@@ -164,7 +166,12 @@ const FlowersPage = () => {
         ) : (
           <div className="grid grid-cols-2 gap-4 md:grid-cols-4 lg:grid-cols-5 md:gap-5">
             {sorted.map((p) => (
-              <ProductCard key={p.id} product={p} />
+              <ProductCard
+                key={p.id}
+                product={p}
+                breadcrumbName={breadcrumbName}
+                breadcrumbPath={breadcrumbPath}
+              />
             ))}
           </div>
         )}

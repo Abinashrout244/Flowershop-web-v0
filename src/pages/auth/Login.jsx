@@ -104,8 +104,8 @@ export default function Login() {
   const [signupPassword, setSignupPassword] = useState("");
   const [signupEmail, setSignupEmail] = useState("");
   const [name, setName] = useState("");
-  const [loginEmail, setLoginEmail] = useState("abinashrout.mail@gmail.com");
-  const [loginPassword, setLoginPassword] = useState("Abinash@1231");
+  const [loginEmail, setLoginEmail] = useState(""); //abinashrout.mail@gmail.com
+  const [loginPassword, setLoginPassword] = useState(""); // Abinash@1231
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [successMessage, setSuccessMessage] = useState("");
   const [err, setError] = useState("");

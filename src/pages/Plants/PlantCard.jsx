@@ -9,7 +9,7 @@ import {
 } from "../../features/user/wishlistSlice";
 import { Heart, ShoppingBag, Star, Droplets, Sun, Check } from "lucide-react";
 
-const PlantCard = ({ product }) => {
+const PlantCard = ({ product, breadcrumbPath, breadcrumbName }) => {
   const dispatch = useDispatch();
   const { flyToCart, flyToWishlist } = useCartFly() || {};
   const navigate = useNavigate();
@@ -27,14 +27,16 @@ const PlantCard = ({ product }) => {
   const handleAdd = (e) => {
     e.stopPropagation();
     const dispatchAdd = () => {
-      dispatch(addToCart({
-        id: product.id,
-        name: product.name,
-        price: product.price,
-        image: product.images[0],
-        size: product.sizes?.[0]?.label || "Small Pot",
-        qty: 1,
-      }));
+      dispatch(
+        addToCart({
+          id: product.id,
+          name: product.name,
+          price: product.price,
+          image: product.images[0],
+          size: product.sizes?.[0]?.label || "Small Pot",
+          qty: 1,
+        }),
+      );
       setAdded(true);
       setTimeout(() => setAdded(false), 1800);
     };
@@ -52,11 +54,11 @@ const PlantCard = ({ product }) => {
   const handleWish = (e) => {
     e.stopPropagation();
     const payload = {
-        id: product.id,
-        name: product.name,
-        price: product.price,
-        image: product.images[0],
-        category: product.category,
+      id: product.id,
+      name: product.name,
+      price: product.price,
+      image: product.images[0],
+      category: product.category,
     };
     if (!isWished && flyToWishlist) {
       flyToWishlist({
@@ -70,7 +72,14 @@ const PlantCard = ({ product }) => {
 
   return (
     <article
-      onClick={() => navigate(`/product/${product.id}`)}
+      onClick={() =>
+        navigate(`/product/${product.id}`, {
+          state: {
+            breadcrumbName,
+            breadcrumbPath,
+          },
+        })
+      }
       style={{
         fontFamily: '"Instrument Sans", sans-serif',
         WebkitFontSmoothing: "antialiased",

@@ -9,7 +9,7 @@ import {
   selectIsWishlisted,
 } from "../../features/user/wishlistSlice";
 
-const ProductCard = ({ product }) => {
+const ProductCard = ({ product, breadcrumbPath, breadcrumbName }) => {
   const dispatch = useDispatch();
   const { flyToCart, flyToWishlist } = useCartFly() || {};
   const navigate = useNavigate();
@@ -21,14 +21,16 @@ const ProductCard = ({ product }) => {
   const handleAdd = (e) => {
     e.stopPropagation();
     const dispatchAdd = () => {
-      dispatch(addToCart({
-        id: product.id,
-        name: product.name,
-        price: product.price,
-        image: product.images[0],
-        size: "Medium",
-        qty: 1,
-      }));
+      dispatch(
+        addToCart({
+          id: product.id,
+          name: product.name,
+          price: product.price,
+          image: product.images[0],
+          size: "Medium",
+          qty: 1,
+        }),
+      );
       setAdded(true);
       setTimeout(() => setAdded(false), 1800);
     };
@@ -46,11 +48,11 @@ const ProductCard = ({ product }) => {
   const handleWishlist = (e) => {
     e.stopPropagation();
     const payload = {
-        id: product.id,
-        name: product.name,
-        price: product.price,
-        image: product.images[0],
-        category: product.category,
+      id: product.id,
+      name: product.name,
+      price: product.price,
+      image: product.images[0],
+      category: product.category,
     };
     if (!isWished && flyToWishlist) {
       flyToWishlist({
@@ -64,7 +66,14 @@ const ProductCard = ({ product }) => {
 
   return (
     <article
-      onClick={() => navigate(`/product/${product.id}`)}
+      onClick={() =>
+        navigate(`/product/${product.id}`, {
+          state: {
+            breadcrumbName,
+            breadcrumbPath,
+          },
+        })
+      }
       style={{
         fontFamily: '"Instrument Sans", sans-serif',
         WebkitFontSmoothing: "antialiased",

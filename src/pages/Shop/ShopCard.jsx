@@ -14,6 +14,8 @@ const ShopCard = ({
   onAddToCart,
   getFlowerImageForProduct,
   FLOWER_ONLY_IMAGES,
+  breadcrumbName,
+  breadcrumbPath,
 }) => {
   const dispatch = useDispatch();
   const { flyToCart, flyToWishlist } = useCartFly() || {};
@@ -67,14 +69,16 @@ const ShopCard = ({
   const handleAdd = (e) => {
     e.stopPropagation();
     const dispatchAdd = () => {
-      dispatch(addToCart({
-        id: product.id,
-        name: product.name,
-        price: product.price,
-        image: product.images?.[0] || primaryImg,
-        size: selectedSize,
-        qty: 1,
-      }));
+      dispatch(
+        addToCart({
+          id: product.id,
+          name: product.name,
+          price: product.price,
+          image: product.images?.[0] || primaryImg,
+          size: selectedSize,
+          qty: 1,
+        }),
+      );
       setAdded(true);
       onAddToCart?.(product.name);
       setTimeout(() => setAdded(false), 1900);
@@ -94,11 +98,11 @@ const ShopCard = ({
   const handleWishlist = (e) => {
     e.stopPropagation();
     const payload = {
-        id: product.id,
-        name: product.name,
-        price: product.price,
-        image: product.images?.[0] || primaryImg,
-        category: product.category,
+      id: product.id,
+      name: product.name,
+      price: product.price,
+      image: product.images?.[0] || primaryImg,
+      category: product.category,
     };
     if (!isWished && flyToWishlist) {
       flyToWishlist({
@@ -115,10 +119,20 @@ const ShopCard = ({
     setSelectedSize(label);
   };
 
+  console.log("Card breadcrumbName:", breadcrumbName);
+  console.log("Card breadcrumbPath:", breadcrumbPath);
+
   return (
     <article
       ref={cardRef}
-      onClick={() => navigate(`/product/${product.id}`)}
+      onClick={() =>
+        navigate(`/product/${product.id}`, {
+          state: {
+            breadcrumbName,
+            breadcrumbPath,
+          },
+        })
+      }
       onMouseEnter={() => setHovered(true)}
       onMouseMove={handleMouseMove}
       onMouseLeave={handleMouseLeave}

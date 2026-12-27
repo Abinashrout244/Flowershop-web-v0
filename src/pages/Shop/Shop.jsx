@@ -59,6 +59,16 @@ const ShopPage = () => {
   const [heroIndex, setHeroIndex] = useState(0);
   const sortRef = useRef(null);
 
+  const breadcrumbPath = location.pathname;
+  const data = {
+    "/flowers": "Flowers",
+    "/plants": "Plants",
+    "/gifts": "Gifts",
+    "/shop": "Shop",
+  };
+
+  const breadcrumbName = data[breadcrumbPath] ?? "Shop";
+
   useEffect(() => {
     const params = new URLSearchParams(location.search);
     const categoryFromURL = params.get("category");
@@ -345,6 +355,8 @@ const ShopPage = () => {
                 onAddToCart={showToast}
                 FLOWER_ONLY_IMAGES={FLOWER_ONLY_IMAGES}
                 getFlowerImageForProduct={getFlowerImageForProduct}
+                breadcrumbName={breadcrumbName}
+                breadcrumbPath={breadcrumbPath}
               />
             ))}
           </div>
